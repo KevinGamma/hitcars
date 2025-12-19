@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>乌拉打车-用户中心</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/axios/1.6.7/axios.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .profile-container { max-width: 600px; }
+        .btn-primary {
+            @apply bg-gradient-to-r from-blue-500 to-purple-600 text-white py-2.5 px-5 rounded-xl hover:from-blue-600 hover:to-purple-700 transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-105 font-medium;
+        }
+        .btn-secondary {
+            @apply bg-gray-100 text-gray-700 py-2.5 px-5 rounded-xl hover:bg-gray-200 transition-all duration-300 font-medium;
+        }
+        .input-field {
+            @apply w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300;
+        }
+        .avatar-preview {
+            width: 140px;
+            height: 140px;
+            object-fit: cover;
+        }
+        .loading-overlay {
+            @apply absolute inset-0 bg-gradient-to-br from-blue-500/30 to-purple-600/30 backdrop-blur-sm rounded-full flex items-center justify-center;
+        }
+        .modal-overlay {
+            @apply fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center;
+            z-index: 9999 !important;
+            animation: fadeIn 0.3s ease-out;
+        }
+        .modal-content {
+            @apply bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4;
+            z-index: 10000 !important;
+            animation: slideUp 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .info-item {
+            @apply mb-5 p-4 bg-gradient-to-r from-gray-50 to-blue-50/30 rounded-xl transition-all duration-300 hover:shadow-md;
+        }
+        .info-label {
+            @apply block text-gray-500 text-sm font-medium mb-2;
+        }
+        .info-value {
+            @apply text-gray-800 font-medium text-base;
+        }
+        .toast {
+            @apply fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2;
+            @apply bg-gray-900 text-white py-3 px-6 rounded-lg;
+            @apply z-50 shadow-xl font-medium;
+            animation: fadeIn 0.3s ease-out forwards, fadeOut 0.5s ease-in 1.5s forwards;
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+
+        .avatar-ring {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            padding: 4px;
+            border-radius: 50%;
+        }
+        .section-divider {
+            @apply border-t-2 border-gradient-to-r from-blue-200 to-purple-200;
+        }
+    </style>
+
+</head>
+<body class="bg-gradient-to-br from-gray-50 to-blue-50/30 min-h-screen font-sans">
+
+<div id="app">
+    <header class="bg-white/80 backdrop-blur-md shadow-lg sticky top-0 z-50 border-b border-gray-100">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center">
+                <div class="w-11 h-11 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center text-white font-bold mr-3 shadow-lg">乌</div>
+                <h1 class="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">乌拉打车</h1>
+            </div>
+            <button @click="goBack" class="text-gray-600 hover:text-blue-600 transition-all duration-300 px-4 py-2 rounded-lg hover:bg-blue-50">
+                <i class="fas fa-arrow-left mr-2"></i> 返回
+            </button>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <div class="profile-container mx-auto bg-white rounded-2xl shadow-xl p-6 md:p-10 border border-gray-100">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">用户中心</h2>
+                <button @click="openPasswordModal" class="btn-primary text-sm">
+                    <i class="fas fa-key mr-2"></i> 修改密码
+                </button>
+            </div>
+
+            <div class="flex flex-col items-center mb-12">
+                <div class="relative mb-5">
+                    <div class="avatar-ring">
+                        <img
+                                :src="userInfo.avatar || defaultAvatar"
+                                alt="用户头像"
+                                class="avatar-preview rounded-full"
+                        >
+                    </div>
+                    <div v-if="uploadingAvatar" class="loading-overlay">
+                        <div class="w-8 h-8 border-3 border-white border-t-transparent rounded-full animate-spin"></div>
+                    </div>
+                    <div v-else class="absolute bottom-1 right-1 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-full w-10 h-10 flex items-center justify-center cursor-pointer shadow-lg hover:shadow-xl hover:scale-110 transition-all duration-300" @click="triggerAvatarUpload">
+                        <i class="fas fa-camera text-base"></i>
+                    </div>
+                    <input type="file" id="avatar-upload" accept="image/*" class="hidden" @change="handleAvatarUpload">
+                </div>
+                <p class="text-sm text-gray-600 font-medium">点击更换头像</p>
+                <p class="text-xs mt-2 text-blue-600 bg-blue-50 px-4 py-1.5 rounded-full">支持JPG、PNG格式，大小不超过2MB</p>
+            </div>
+
+            <div v-if="loadingUserInfo" class="text-center text-gray-500 py-8">
+                <i class="fas fa-spinner fa-spin mr-2 text-2xl"></i>
+                <p class="mt-2">加载用户信息中...</p>
+            </div>
+            <div v-else-if="errorMsg" class="text-center text-red-500 py-8 bg-red-50 rounded-xl">
+                <i class="fas fa-exclamation-circle mr-2 text-2xl"></i>
+                <p class="mt-2">{{ errorMsg }}</p>
+            </div>
+            <div v-else class="profile-info">
+                <div class="info-item">
+                    <label class="info-label">
+                        <i class="fas fa-id-card mr-2 text-blue-500"></i>用户ID（唯一标识）
+                    </label>
+                    <div class="flex items-center justify-between">
+                        <span class="info-value">{{ userInfo.userId }}</span>
+                        <button @click="copyUserId" class="ml-3 text-blue-600 hover:text-blue-800 transition-all duration-300 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg">
+                            <i class="fas fa-copy mr-1"></i> 复制
+                        </button>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <label class="info-label">
+                        <i class="fas fa-user-tag mr-2 text-purple-500"></i>角色
+                    </label>
+                    <span class="info-value inline-flex items-center px-3 py-1 rounded-full text-sm bg-gradient-to-r from-blue-500 to-purple-600 text-white">
+                        {{ userInfo.roleName }}
+                    </span>
+                </div>
+                <div class="info-item">
+                    <label class="info-label">
+                        <i class="fas fa-user mr-2 text-green-500"></i>姓名
+                    </label>
+                    <span class="info-value">{{ userInfo.name || '未设置' }}</span>
+                </div>
+                <div class="info-item">
+                    <label class="info-label">
+                        <i class="fas fa-phone mr-2 text-orange-500"></i>手机号
+                    </label>
+                    <span class="info-value">{{ userInfo.phone || '未绑定' }}</span>
+                </div>
+                <div class="info-item">
+                    <label class="info-label">
+                        <i class="fas fa-check-circle mr-2 text-teal-500"></i>账号状态
+                    </label>
+                    <span class="info-value">{{ userInfo.status }}</span>
+                </div>
+
+                <div v-if="userInfo.role === 0" class="passenger-info mt-8 pt-8 border-t-2 border-gray-100">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6 flex items-center">
+                        <span class="w-1 h-6 bg-gradient-to-b from-blue-500 to-purple-600 rounded-full mr-3"></span>
+                        乘客信息
+                    </h3>
+                    <div class="info-item">
+                        <label class="info-label">
+                            <i class="fas fa-home mr-2 text-blue-500"></i>家庭地址
+                        </label>
+                        <span class="info-value">{{ userInfo.homeAddress || '未设置' }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label class="info-label">
+                            <i class="fas fa-building mr-2 text-purple-500"></i>公司地址
+                        </label>
+                        <span class="info-value">{{ userInfo.companyAddress || '未设置' }}</span>
+                    </div>
+                </div>
+
+                <div v-if="userInfo.role === 1" class="driver-info mt-8 pt-8 border-t-2 border-gray-100">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6 flex items-center">
+                        <span class="w-1 h-6 bg-gradient-to-b from-blue-500 to-purple-600 rounded-full mr-3"></span>
+                        司机信息
+                    </h3>
+                    <div class="info-item">
+                        <label class="info-label">
+                            <i class="fas fa-id-card-alt mr-2 text-blue-500"></i>驾驶证号
+                        </label>
+                        <span class="info-value">{{ userInfo.driverLicenseId || '未绑定' }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label class="info-label">
+                            <i class="fas fa-credit-card mr-2 text-purple-500"></i>银行卡号
+                        </label>
+                        <span class="info-value">{{ userInfo.bankId ? formatBankId(userInfo.bankId) : '未绑定' }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div v-if="showPasswordModal" class="modal-overlay" @click.self="closePasswordModal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">修改密码</h3>
+                <button @click="closePasswordModal" class="text-gray-400 hover:text-gray-600 transition-all duration-300 hover:rotate-90 w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="space-y-5">
+                <div>
+                    <label class="info-label">
+                        <i class="fas fa-lock mr-2 text-gray-500"></i>原密码
+                    </label>
+                    <input
+                            type="password"
+                            v-model="passwordForm.oldPassword"
+                            class="input-field"
+                            placeholder="请输入原密码"
+                    >
+                </div>
+                <div>
+                    <label class="info-label">
+                        <i class="fas fa-key mr-2 text-gray-500"></i>新密码
+                    </label>
+                    <input
+                            type="password"
+                            v-model="passwordForm.newPassword"
+                            class="input-field"
+                            placeholder="请输入6-20位新密码"
+                    >
+                </div>
+                <div>
+                    <label class="info-label">
+                        <i class="fas fa-check-circle mr-2 text-gray-500"></i>确认新密码
+                    </label>
+                    <input
+                            type="password"
+                            v-model="passwordForm.confirmPassword"
+                            class="input-field"
+                            placeholder="请再次输入新密码"
+                    >
+                </div>
+                <div v-if="passwordError" class="text-red-600 text-sm bg-red-50 px-4 py-3 rounded-xl border border-red-200">
+                    <i class="fas fa-exclamation-triangle mr-2"></i>{{ passwordError }}
+                </div>
+                <div class="flex gap-4 mt-8">
+                    <button
+                            @click="updatePassword"
+                            class="btn-primary flex-1"
+                            :disabled="updatingPassword"
+                    >
+                        <i v-if="updatingPassword" class="fas fa-spinner fa-spin mr-2"></i>
+                        {{ updatingPassword ? '修改中...' : '确认修改' }}
+                    </button>
+                    <button @click="closePasswordModal" class="btn-secondary flex-1">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div v-if="showToast" class="toast">
+        <i class="fas fa-check-circle mr-2"></i>{{ toastMessage }}
+    </div>
+</div>
+
+<script>
+    const { createApp, ref, onMounted } = Vue;
+    axios.defaults.baseURL = 'http://localhost:8080/api';
+
+    createApp({
+        setup() {
+            const userInfo = ref({
+                userId: '',
+                role: '',
+                roleName: '',
+                avatar: '',
+                phone: '',
+                name: '',
+                status: '',
+                companyAddress: '',
+                homeAddress: '',
+                driverLicenseId: '',
+                bankId: ''
+            });
+            const defaultAvatar = './images/default-avatar.png';
+            const uploadingAvatar = ref(false);
+            const loadingUserInfo = ref(true);
+            const errorMsg = ref('');
+
+            const showPasswordModal = ref(false);
+            const passwordForm = ref({
+                userId: '',
+                oldPassword: '',
+                newPassword: '',
+                confirmPassword: ''
+            });
+            const passwordError = ref('');
+            const updatingPassword = ref(false);
+
+            const showToast = ref(false);
+            const toastMessage = ref('');
+
+            const initUserInfo = async () => {
+                try {
+                    const cachedUserId = localStorage.getItem('userId');
+                    const cachedRole = localStorage.getItem('role');
+                    const cachedAvatar = localStorage.getItem('avatar');
+
+                    if (!cachedUserId || !cachedRole) {
+                        showToastMessage('未获取到用户信息，请重新登录');
+                        setTimeout(() => window.location.href = 'login.html', 1500);
+                        return;
+                    }
+
+                    userInfo.value.userId = cachedUserId;
+                    userInfo.value.role = parseInt(cachedRole);
+                    userInfo.value.avatar = cachedAvatar;
+
+                    const response = await axios.get('/user-profile', {
+                        params: {
+                            userId: userInfo.value.userId,
+                            role: userInfo.value.role
+                        }
+                    });
+                    const userData = response.data;
+
+                    if (!userData) {
+                        errorMsg.value = "后端未返回有效用户数据";
+                        return;
+                    }
+
+                    userInfo.value.name = userData.name || '未设置';
+                    userInfo.value.phone = userData.phone || '未绑定';
+                    userInfo.value.status = userData.status || '未知状态';
+                    userInfo.value.roleName = userData.roleName || (userInfo.value.role === 0 ? '乘客' : '司机');
+                    userInfo.value.companyAddress = userData.companyAddress || '未设置';
+                    userInfo.value.homeAddress = userData.homeAddress || '未设置';
+                    userInfo.value.driverLicenseId = userData.driverLicenseId || '未绑定';
+                    userInfo.value.bankId = userData.bankId || '未绑定';
+                    if (userData.avatar) {
+                        userInfo.value.avatar = userData.avatar;
+                        localStorage.setItem('avatar', userData.avatar);
+                    }
+
+                } catch (error) {
+                    errorMsg.value = '获取用户信息失败，请刷新重试';
+                    console.error('获取用户信息错误:', error);
+                } finally {
+                    loadingUserInfo.value = false;
+                }
+            };
+
+            const triggerAvatarUpload = () => {
+                document.getElementById('avatar-upload').click();
+            };
+
+            const handleAvatarUpload = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                if (!file.type.startsWith('image/')) {
+                    showToastMessage('请上传图片文件（支持JPG、PNG）');
+                    return;
+                }
+                if (file.size > 2 * 1024 * 1024) {
+                    showToastMessage('图片大小不能超过2MB');
+                    return;
+                }
+
+                uploadingAvatar.value = true;
+                showToastMessage('正在上传头像...');
+
+                try {
+                    const formData = new FormData();
+                    formData.append('avatar', file);
+                    formData.append('userId', userInfo.value.userId);
+
+                    const response = await axios.post('/user-profile/upload-avatar', formData, {
+                        headers: { 'Content-Type': 'multipart/form-data' }
+                    });
+
+                    if (response.data.success) {
+                        userInfo.value.avatar = response.data.avatarUrl;
+                        localStorage.setItem('avatar', response.data.avatarUrl);
+                        showToastMessage('头像上传成功');
+                    } else {
+                        showToastMessage(response.data.message || '头像上传失败');
+                    }
+                } catch (error) {
+                    showToastMessage('头像上传失败，请重试');
+                    console.error('头像上传错误:', error);
+                } finally {
+                    uploadingAvatar.value = false;
+                    e.target.value = '';
+                }
+            };
+
+            const copyUserId = () => {
+                if (!userInfo.value.userId) return;
+
+                navigator.clipboard.writeText(userInfo.value.userId)
+                    .then(() => showToastMessage('用户ID已复制'))
+                    .catch(err => {
+                        console.error('复制失败:', err);
+                        showToastMessage('复制失败，请手动复制');
+                    });
+            };
+
+            const openPasswordModal = () => {
+                showPasswordModal.value = false;
+                passwordError.value = '';
+                updatingPassword.value = false;
+
+                passwordForm.value = {
+                    userId: userInfo.value.userId || '',
+                    oldPassword: '',
+                    newPassword: '',
+                    confirmPassword: ''
+                };
+
+                setTimeout(() => {
+                    showPasswordModal.value = true;
+                }, 10);
+            };
+
+            const closePasswordModal = () => {
+                showPasswordModal.value = false;
+            };
+
+            const updatePassword = async () => {
+                if (!passwordForm.value.oldPassword) {
+                    passwordError.value = '请输入原密码';
+                    return;
+                }
+                if (!passwordForm.value.newPassword) {
+                    passwordError.value = '请输入新密码';
+                    return;
+                }
+                if (passwordForm.value.newPassword.length < 6 || passwordForm.value.newPassword.length > 20) {
+                    passwordError.value = '新密码长度需在6-20位之间';
+                    return;
+                }
+                if (passwordForm.value.newPassword !== passwordForm.value.confirmPassword) {
+                    passwordError.value = '两次输入的新密码不一致';
+                    return;
+                }
+
+                updatingPassword.value = true;
+                try {
+                    const response = await axios.put('/user-profile/update-password', passwordForm.value);
+                    const result = response.data;
+                    if (result.success) {
+                        showToastMessage('密码修改成功，请重新登录');
+                        closePasswordModal();
+                        localStorage.removeItem('userId');
+                        localStorage.removeItem('role');
+                        localStorage.removeItem('avatar');
+                        setTimeout(() => window.location.href = 'login.html', 1500);
+                    } else {
+                        passwordError.value = result.message || '密码修改失败';
+                    }
+                } catch (error) {
+                    passwordError.value = '网络异常，请检查后端服务';
+                    console.error('密码修改错误:', error);
+                } finally {
+                    updatingPassword.value = false;
+                }
+            };
+
+            const formatBankId = (bankId) => {
+                if (bankId.length <= 8) return bankId;
+                return `${bankId.slice(0, 4)} **** **** ${bankId.slice(-4)}`;
+            };
+
+            const showToastMessage = (message) => {
+                toastMessage.value = message;
+                showToast.value = true;
+            };
+
+            const goBack = () => {
+                window.history.back();
+            };
+
+            onMounted(() => {
+                initUserInfo();
+            });
+
+            return {
+                userInfo,
+                defaultAvatar,
+                uploadingAvatar,
+                loadingUserInfo,
+                errorMsg,
+                showPasswordModal,
+                passwordForm,
+                passwordError,
+                updatingPassword,
+                showToast,
+                toastMessage,
+
+                initUserInfo,
+                triggerAvatarUpload,
+                handleAvatarUpload,
+                copyUserId,
+                openPasswordModal,
+                closePasswordModal,
+                updatePassword,
+                formatBankId,
+                showToastMessage,
+                goBack
+            };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>

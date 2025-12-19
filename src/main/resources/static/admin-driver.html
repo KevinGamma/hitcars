@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>乌拉打车-管理员系统-司机管理</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/axios/1.6.7/axios.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        'primary-dark': '#2563eb',
+                        secondary: '#8b5cf6',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                    },
+                }
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .sidebar-item {
+                @apply flex items-center px-4 py-3.5 text-gray-300 hover:bg-primary/10 hover:text-white transition-all duration-300 cursor-pointer rounded-lg mx-2 my-1;
+            }
+            .sidebar-item.active {
+                @apply bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg;
+            }
+            .btn {
+                @apply px-5 py-2.5 rounded-xl font-medium transition-all duration-300 transform hover:scale-105 active:scale-95;
+            }
+            .btn-primary {
+                @apply bg-gradient-to-r from-primary to-primary-dark text-white hover:shadow-lg;
+            }
+            .btn-secondary {
+                @apply bg-gray-200 text-gray-800 hover:bg-gray-300 hover:shadow-md;
+            }
+            .btn-danger {
+                @apply bg-gradient-to-r from-danger to-rose-500 text-white hover:shadow-lg;
+            }
+            .card {
+                @apply bg-white rounded-2xl shadow-lg p-6 transition-all duration-300 hover:shadow-xl border border-gray-100;
+            }
+            .form-input {
+                @apply w-full px-4 py-2.5 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition-all duration-300 hover:border-gray-300;
+            }
+            .toast {
+                @apply fixed bottom-6 right-6 px-6 py-4 rounded-xl shadow-2xl z-50 transition-all duration-300 transform translate-y-0 opacity-100;
+            }
+            .toast-success {
+                @apply bg-gradient-to-r from-success to-emerald-500 text-white;
+            }
+            .toast-error {
+                @apply bg-gradient-to-r from-danger to-rose-500 text-white;
+            }
+            .modal-backdrop {
+                @apply fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-opacity duration-300;
+            }
+            .modal-content {
+                @apply bg-white rounded-2xl w-full max-w-md p-6 transform transition-all duration-300 shadow-2xl;
+            }
+            .modal-header {
+                @apply flex justify-between items-center mb-6 pb-4 border-b-2 border-gray-100;
+            }
+            .status-badge {
+                @apply px-2.5 py-0.5 inline-flex text-xs leading-5 font-semibold rounded-full transition-all duration-200;
+            }
+            .table-row-hover {
+                @apply transition-colors duration-200 hover:bg-gray-50;
+            }
+            .time-option {
+                @apply border-2 border-gray-200 rounded-lg p-3 cursor-pointer hover:border-primary transition-all duration-200;
+            }
+            .time-option.selected {
+                @apply border-primary bg-primary/5;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen flex overflow-hidden">
+<div id="app" class="flex h-screen w-full">
+    <aside v-if="sidebarOpen" class="bg-gradient-to-b from-gray-800 to-gray-900 text-white w-64 flex-shrink-0 hidden md:flex flex-col shadow-2xl">
+        <div class="p-6 border-b border-gray-700/50">
+            <div class="flex items-center">
+                <div class="w-12 h-12 bg-gradient-to-br from-primary to-secondary rounded-xl flex items-center justify-center text-white font-bold mr-3 shadow-lg">乌</div>
+                <h1 class="text-xl font-bold">乌拉打车管理系统</h1>
+            </div>
+        </div>
+
+        <nav class="mt-5 flex-1 overflow-y-auto px-2">
+            <div class="sidebar-item" @click="navigateTo('admin-home.html')">
+                <i class="fas fa-tachometer-alt mr-3 text-lg"></i>
+                <span>控制台</span>
+            </div>
+            <div class="sidebar-item" @click="navigateTo('admin-customer.html')">
+                <i class="fas fa-users mr-3 text-lg"></i>
+                <span>乘客管理</span>
+            </div>
+            <div class="sidebar-item active" @click="navigateTo('admin-driver.html')">
+                <i class="fas fa-user-tie mr-3 text-lg"></i>
+                <span>司机管理</span>
+            </div>
+            <div class="sidebar-item" @click="navigateTo('admin-vehicle.html')">
+                <i class="fas fa-car mr-3 text-lg"></i>
+                <span>车辆管理</span>
+            </div>
+            <div class="sidebar-item" @click="navigateTo('admin-orders.html')">
+                <i class="fas fa-list-alt mr-3 text-lg"></i>
+                <span>订单管理</span>
+            </div>
+        </nav>
+
+        <div class="p-4 border-t border-gray-700/50 mt-auto">
+            <div class="sidebar-item justify-between hover:bg-danger/20" @click="logout">
+                <div class="flex items-center">
+                    <i class="fas fa-sign-out-alt mr-3 text-lg"></i>
+                    <span>退出登录</span>
+                </div>
+                <i class="fas fa-chevron-right text-xs transition-transform duration-200 group-hover:translate-x-1"></i>
+            </div>
+        </div>
+    </aside>
+    <div class="flex-1 flex flex-col overflow-hidden transition-all duration-300">
+        <header class="bg-white/80 backdrop-blur-md shadow-sm py-4 px-6 flex justify-between items-center border-b border-gray-200">
+            <button class="block text-gray-600 p-2 rounded-lg hover:bg-gray-100 transition-colors" @click="sidebarOpen = !sidebarOpen">
+                <i class="fas fa-bars text-xl"></i>
+            </button>
+            <h2 class="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">司机管理</h2>
+            <div class="flex items-center space-x-4">
+                <div class="header-search">
+                    <input type="text" v-model="searchQuery" @input="handleSearch"
+                           class="pl-12 pr-4 py-2.5 rounded-xl border-2 border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary w-64 transition-all duration-300 hover:border-gray-300"
+                           placeholder="搜索司机ID、姓名或手机号...">
+                    <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 transition-colors focus-within:text-primary"></i>
+                </div>
+                <div class="flex items-center bg-gray-100 rounded-xl px-4 py-2 hover:bg-gray-200 transition-colors">
+                    <div class="w-10 h-10 bg-gradient-to-br from-primary to-secondary rounded-xl flex items-center justify-center text-white mr-3 shadow-md">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <span class="text-gray-700 font-medium">管理员</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto p-6">
+            <div class="card p-6 mb-6">
+                <div class="flex flex-wrap justify-between items-center mb-6 gap-4">
+                    <h3 class="text-xl font-bold text-gray-800">司机列表</h3>
+                    <button class="btn btn-primary flex items-center" @click="openAddDriverModal">
+                        <i class="fas fa-plus mr-2"></i>添加司机
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-gray-200">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gradient-to-r from-gray-50 to-gray-100">
+                        <tr>
+                            <th class="px-6 py-4 bg-gray-50 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">司机ID</th>
+                            <th class="px-6 py-4 bg-gray-50 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">姓名</th>
+                            <th class="px-6 py-4 bg-gray-50 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">手机号</th>
+                            <th class="px-6 py-4 bg-gray-50 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">评分</th>
+                            <th class="px-6 py-4 bg-gray-50 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">状态</th>
+                            <th class="px-6 py-4 bg-gray-50 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">封禁结束时间</th>
+                            <th class="px-6 py-4 bg-gray-50 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                        <tr v-for="driver in filteredDrivers" :key="driver.driverId" class="table-row-hover">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ driver.driverId }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ driver.name }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ driver.phone }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                <div class="flex items-center">
+                                    <i class="fas fa-star text-yellow-400 mr-1"></i>
+                                    <span>{{ driver.score.toFixed(1) }}</span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span v-if="driver.status === 1" class="status-badge bg-green-100 text-green-800">正常</span>
+                                <span v-else class="status-badge bg-red-100 text-red-800">禁用</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                <span v-if="driver.banEndTime">{{ formatDateTime(driver.banEndTime) }}</span>
+                                <span v-else>-</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                <button class="text-primary hover:text-primary-dark mr-3 transition-colors" @click="openEditDriverModal(driver)">
+                                    <i class="fas fa-edit mr-1"></i>编辑
+                                </button>
+                                <button class="text-warning hover:text-amber-600 mr-3 transition-colors" @click="driver.status === 1 ? openBanModal(driver.driverId) : toggleDriverStatus(driver.driverId, driver.status)">
+                                    <i v-if="driver.status === 1" class="fas fa-lock mr-1"></i>
+                                    <i v-else class="fas fa-unlock mr-1"></i>
+                                    {{ driver.status === 0 ? '启用' : '禁用' }}
+                                </button>
+                                <button class="text-danger hover:text-rose-600 transition-colors" @click="confirmDelete(driver.driverId, driver.name)">
+                                    <i class="fas fa-trash mr-1"></i>删除
+                                </button>
+                            </td>
+                        </tr>
+                        <tr v-if="filteredDrivers.length === 0">
+                            <td colspan="7" class="px-6 py-16 text-center text-gray-500">
+                                <div class="inline-flex flex-col items-center">
+                                    <i class="fas fa-search text-3xl mb-3 text-gray-300"></i>
+                                    <p>没有找到匹配的司机</p>
+                                    <button
+                                            class="mt-3 text-primary hover:text-primary-dark text-sm transition-colors"
+                                            @click="searchQuery = '', handleSearch()"
+                                    >
+                                        清除搜索条件
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-6 flex justify-between items-center">
+                    <p class="text-sm text-gray-600 font-medium">
+                        显示 <span class="text-primary font-bold">{{ filteredDrivers.length }}</span> 条，共 <span class="text-primary font-bold">{{ totalDrivers }}</span> 条
+                    </p>
+                    <div class="flex space-x-3">
+                        <button
+                                class="btn btn-secondary"
+                                :disabled="currentPage === 1"
+                                @click="handlePageChange(currentPage - 1)"
+                        >
+                            <i class="fas fa-chevron-left mr-2"></i>上一页
+                        </button>
+                        <button
+                                class="btn btn-secondary"
+                                :disabled="currentPage * pageSize >= totalDrivers"
+                                @click="handlePageChange(currentPage + 1)"
+                        >
+                            下一页<i class="fas fa-chevron-right ml-2"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div v-if="showDriverModal" class="modal-backdrop" @click.self="showDriverModal = false">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="text-2xl font-bold text-gray-800">{{ driverModalType === 'add' ? '添加司机' : '编辑司机' }}</h3>
+                <button
+                        class="text-gray-400 hover:text-gray-600 transition-colors"
+                        @click="showDriverModal = false"
+                >
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <form class="space-y-4">
+                <div>
+                    <label class="block text-gray-700 text-sm font-semibold mb-2">姓名</label>
+                    <input type="text" v-model="formData.name" class="form-input" placeholder="请输入姓名">
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-semibold mb-2">手机号</label>
+                    <input type="text" v-model="formData.phone" class="form-input" placeholder="请输入手机号">
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-semibold mb-2">驾驶证号</label>
+                    <input type="text" v-model="formData.driverLicenseId" class="form-input" placeholder="请输入驾驶证号">
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-semibold mb-2">银行卡号</label>
+                    <input type="text" v-model="formData.bankId" class="form-input" placeholder="请输入银行卡号">
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-semibold mb-2">密码</label>
+                    <input type="password" v-model="formData.password" class="form-input" placeholder="请输入密码" :required="driverModalType === 'add'">
+                    <p class="text-xs text-gray-500 mt-1" v-if="driverModalType === 'edit'">不修改密码请留空</p>
+                </div>
+                <div v-if="driverModalType === 'edit'">
+                    <label class="block text-gray-700 text-sm font-semibold mb-2">状态</label>
+                    <select v-model="formData.status" class="form-input">
+                        <option value="0">禁用</option>
+                        <option value="1">正常</option>
+                    </select>
+                </div>
+                <div class="flex space-x-3 mt-6 pt-4 border-t-2 border-gray-100">
+                    <button type="button" @click="showDriverModal = false" class="flex-1 btn btn-secondary">取消</button>
+                    <button type="button" @click="saveDriver" class="flex-1 btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div v-if="showBanModal" class="modal-backdrop" @click.self="showBanModal = false">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="text-2xl font-bold text-gray-800">选择封禁时长</h3>
+                <button
+                        class="text-gray-400 hover:text-gray-600 transition-colors"
+                        @click="showBanModal = false"
+                >
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="space-y-4">
+                <p class="text-gray-600">请选择需要封禁司机的时长：</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <div
+                            class="time-option"
+                            :class="{ 'selected': selectedBanHours === 24 }"
+                            @click="selectedBanHours = 24"
+                    >
+                        <div class="font-medium">1天</div>
+                        <div class="text-sm text-gray-500">24小时</div>
+                    </div>
+                    <div
+                            class="time-option"
+                            :class="{ 'selected': selectedBanHours === 168 }"
+                            @click="selectedBanHours = 168"
+                    >
+                        <div class="font-medium">7天</div>
+                        <div class="text-sm text-gray-500">168小时</div>
+                    </div>
+                    <div
+                            class="time-option"
+                            :class="{ 'selected': selectedBanHours === 720 }"
+                            @click="selectedBanHours = 720"
+                    >
+                        <div class="font-medium">30天</div>
+                        <div class="text-sm text-gray-500">720小时</div>
+                    </div>
+                    <div
+                            class="time-option"
+                            :class="{ 'selected': selectedBanHours === -1 }"
+                            @click="selectedBanHours = -1"
+                    >
+                        <div class="font-medium">永久封禁</div>
+                        <div class="text-sm text-gray-500">无期限</div>
+                    </div>
+                </div>
+                <div class="flex space-x-3 mt-6 pt-4 border-t-2 border-gray-100">
+                    <button type="button" @click="showBanModal = false" class="flex-1 btn btn-secondary">取消</button>
+                    <button type="button" @click="confirmBan" class="flex-1 btn btn-danger">确认封禁</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div v-if="showDeleteModal" class="modal-backdrop" @click.self="showDeleteModal = false">
+        <div class="modal-content max-w-sm">
+            <div class="text-center mb-4">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-100 text-danger mb-4">
+                    <i class="fas fa-exclamation-triangle text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold mb-2 text-gray-800">确认删除</h3>
+                <p class="text-gray-600">您确定要删除 {{ deleteDriverName }} 吗？此操作不可撤销。</p>
+            </div>
+            <div class="flex space-x-3">
+                <button type="button" @click="showDeleteModal = false" class="flex-1 btn btn-secondary">取消</button>
+                <button type="button" @click="confirmDeleteAction" class="flex-1 btn btn-danger">删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div
+            v-if="showToast"
+            :class="['toast', toastType === 'success' ? 'toast-success' : 'toast-error']"
+    >
+        <i :class="toastType === 'success' ? 'fas fa-check-circle mr-3 text-xl' : 'fas fa-times-circle mr-3 text-xl'"></i>
+        <span class="font-medium">{{ toastMessage }}</span>
+    </div>
+</div>
+
+<script>
+    const { createApp, ref, onMounted, computed } = Vue;
+
+    axios.defaults.baseURL = 'http://localhost:8080/api';
+
+    createApp({
+        setup() {
+            const sidebarOpen = ref(true);
+            const searchQuery = ref('');
+            const currentPage = ref(1);
+            const pageSize = ref(10);
+            const totalDrivers = ref(0);
+            const drivers = ref([]);
+
+            const showDriverModal = ref(false);
+            const showDeleteModal = ref(false);
+            const showBanModal = ref(false);
+            const driverModalType = ref('add');
+            const currentBanDriverId = ref(null);
+            const selectedBanHours = ref(24);
+
+            const formData = ref({});
+            const deleteDriverId = ref(null);
+            const deleteDriverName = ref('');
+
+            const showToast = ref(false);
+            const toastMessage = ref('');
+            const toastType = ref('success');
+
+            onMounted(() => {
+                const savedSearch = localStorage.getItem('driverSearchQuery');
+                if (savedSearch) {
+                    searchQuery.value = savedSearch;
+                }
+                loadDrivers();
+            });
+
+            const loadDrivers = async () => {
+                try {
+                    const params = {
+                        page: currentPage.value - 1,
+                        size: pageSize.value,
+                        keyword: searchQuery.value || undefined
+                    };
+
+                    const response = await axios.get('/admin/drivers', { params });
+                    drivers.value = response.data.content;
+                    totalDrivers.value = response.data.totalElements;
+                } catch (error) {
+                    console.error('获取司机数据失败:', error);
+                    showToastMessage('获取司机数据失败', 'error');
+                }
+            };
+
+            const navigateTo = (page) => {
+                localStorage.setItem('driverSearchQuery', searchQuery.value);
+                window.location.href = page;
+            };
+
+            const handleSearch = () => {
+                currentPage.value = 1;
+                loadDrivers();
+                localStorage.setItem('driverSearchQuery', searchQuery.value);
+            };
+
+            const handlePageChange = (page) => {
+                currentPage.value = page;
+                loadDrivers();
+            };
+
+            const filteredDrivers = computed(() => {
+                if (!searchQuery.value) return drivers.value;
+                const query = searchQuery.value.toLowerCase();
+                return drivers.value.filter(d =>
+                    d.name.toLowerCase().includes(query) ||
+                    d.phone.includes(query) ||
+                    d.driverId.toString().includes(query)
+                );
+            });
+
+            const showToastMessage = (message, type = 'success') => {
+                toastMessage.value = message;
+                toastType.value = type;
+                showToast.value = true;
+                setTimeout(() => {
+                    showToast.value = false;
+                }, 3000);
+            };
+
+            const formatDateTime = (dateString) => {
+                if (!dateString) return '';
+                const date = new Date(dateString);
+                return date.toLocaleString('zh-CN', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+            };
+
+            const openAddDriverModal = () => {
+                driverModalType.value = 'add';
+                formData.value = {
+                    name: '',
+                    phone: '',
+                    password: '',
+                    driverLicenseId: '',
+                    bankId: ''
+                };
+                showDriverModal.value = true;
+            };
+
+            const openEditDriverModal = (driver) => {
+                driverModalType.value = 'edit';
+                formData.value = {
+                    driverId: driver.driverId,
+                    userId: driver.userId,
+                    name: driver.name,
+                    phone: driver.phone,
+                    driverLicenseId: driver.driverLicenseId,
+                    bankId: driver.bankId,
+                    status: driver.status,
+                    password: ''
+                };
+                showDriverModal.value = true;
+            };
+
+            const openBanModal = (driverId) => {
+                currentBanDriverId.value = driverId;
+                selectedBanHours.value = 24;
+                showBanModal.value = true;
+            };
+
+            const confirmBan = async () => {
+                try {
+                    await axios.put(`/admin/drivers/ban/${currentBanDriverId.value}`, {
+                        banHours: selectedBanHours.value
+                    });
+                    showToastMessage(`司机已封禁${selectedBanHours.value === -1 ? '（永久）' : ` ${selectedBanHours.value/24}天`}`);
+                    showBanModal.value = false;
+                    loadDrivers();
+                } catch (error) {
+                    console.error('封禁司机失败:', error);
+                    showToastMessage('封禁操作失败', 'error');
+                }
+            };
+
+            const saveDriver = async () => {
+                try {
+                    if (!formData.value.name || !formData.value.phone) {
+                        showToastMessage('姓名和手机号为必填项', 'error');
+                        return;
+                    }
+                    if (driverModalType.value === 'add' && !formData.value.password) {
+                        showToastMessage('密码为必填项', 'error');
+                        return;
+                    }
+                    if (driverModalType.value === 'add' && !formData.value.driverLicenseId) {
+                        showToastMessage('驾驶证号为必填项', 'error');
+                        return;
+                    }
+
+                    const submitData = { ...formData.value };
+                    if (driverModalType.value === 'edit' && !submitData.password) {
+                        delete submitData.password;
+                    }
+
+                    let response;
+                    if (driverModalType.value === 'add') {
+                        response = await axios.post('/admin/drivers/add', submitData);
+                    } else {
+                        response = await axios.put(`/admin/drivers/update/${submitData.driverId}`, submitData);
+                    }
+
+                    showToastMessage(driverModalType.value === 'add' ? '添加司机成功' : '编辑司机成功');
+                    showDriverModal.value = false;
+                    loadDrivers();
+
+                } catch (error) {
+                    console.error('保存司机失败详情：');
+                    if (error.response) {
+                        console.error('状态码：', error.response.status);
+                        console.error('错误信息：', error.response.data);
+                        const errorMsg = typeof error.response.data === 'string'
+                            ? error.response.data
+                            : (error.response.data?.message || `服务器错误（${error.response.status}）`);
+                        showToastMessage('保存失败：' + errorMsg, 'error');
+                    } else if (error.request) {
+                        console.error('无响应：', error.request);
+                        showToastMessage('网络错误，无法连接服务器', 'error');
+                    } else {
+                        console.error('请求错误：', error.message);
+                        showToastMessage('操作失败：' + error.message, 'error');
+                    }
+                }
+            };
+
+            const confirmDelete = (id, name) => {
+                deleteDriverId.value = id;
+                deleteDriverName.value = name;
+                showDeleteModal.value = true;
+            };
+
+            const confirmDeleteAction = async () => {
+                try {
+                    await axios.delete(`/admin/drivers/delete/${deleteDriverId.value}`);
+                    showToastMessage('删除司机成功');
+                    showDeleteModal.value = false;
+                    loadDrivers();
+                } catch (error) {
+                    console.error('删除司机失败:', error);
+                    showToastMessage('删除司机失败', 'error');
+                }
+            };
+
+            const toggleDriverStatus = async (id, status) => {
+                try {
+                    await axios.put(`/admin/drivers/status/${id}`, {
+                        status: status === 1 ? 0 : 1,
+                        clearBan: true
+                    });
+                    showToastMessage(`司机已${status === 1 ? '禁用' : '启用'}`);
+                    loadDrivers();
+                } catch (error) {
+                    console.error('切换司机状态失败:', error);
+                    showToastMessage('操作失败', 'error');
+                }
+            };
+
+            const logout = () => {
+                localStorage.removeItem('token');
+                window.location.href = 'login.html';
+            };
+
+            return {
+                sidebarOpen,
+                searchQuery,
+                currentPage,
+                pageSize,
+                totalDrivers,
+                drivers,
+                showDriverModal,
+                showDeleteModal,
+                showBanModal,
+                driverModalType,
+                currentBanDriverId,
+                selectedBanHours,
+                formData,
+                deleteDriverId,
+                deleteDriverName,
+                showToast,
+                toastMessage,
+                toastType,
+                filteredDrivers,
+                navigateTo,
+                handleSearch,
+                handlePageChange,
+                showToastMessage,
+                formatDateTime,
+                openAddDriverModal,
+                openEditDriverModal,
+                openBanModal,
+                confirmBan,
+                saveDriver,
+                confirmDelete,
+                confirmDeleteAction,
+                toggleDriverStatus,
+                logout
+            };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>

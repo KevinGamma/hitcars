@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>乌拉打车-司机系统-首页</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/axios/1.6.7/axios.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+    <script type="text/javascript">
+        window._AMapSecurityConfig = {
+            securityJsCode: 'ead2471d0722746ea5547e1278b323db',
+        }
+    </script>
+
+    <script type="text/javascript" src="https://webapi.amap.com/maps?v=2.0&key=f5ca5af055cdd3d5d9063fc354bb3526"></script>
+    <script type="text/javascript" src="https://webapi.amap.com/ui/1.1/main.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+
+        :root {
+            --primary-color: #3b82f6;
+            --secondary-color: #8b5cf6;
+            --gradient-primary: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            --gradient-primary-light: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            --gradient-primary-ultralight: linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(139, 92, 246, 0.05) 100%);
+        }
+
+        .nav-item {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            padding: 12px 16px;
+            border-radius: 8px;
+        }
+        .nav-item:hover {
+            background: var(--gradient-primary-light);
+            transform: translateY(-1px);
+        }
+        .nav-item.active {
+            color: var(--secondary-color);
+            font-weight: 600;
+            border-bottom: 3px solid var(--secondary-color);
+            background: var(--gradient-primary-light);
+            border-radius: 8px 8px 0 0;
+        }
+
+        .avatar-placeholder {
+            background: var(--gradient-primary);
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .map-container {
+            height: 350px;
+            width: 100%;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .toast {
+            @apply fixed bottom-6 left-1/2 transform -translate-x-1/2 text-white py-3 px-6 rounded-xl z-50 transition-all duration-300;
+            background: var(--gradient-primary);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.3);
+        }
+
+        .status-tag { @apply px-3 py-1 rounded-full text-xs font-medium; }
+        .status-tag.bg-green-100.text-green-800 {
+            background: var(--gradient-primary-light) !important;
+            color: var(--primary-color) !important;
+        }
+
+        .enhanced-main-bg {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #f1f5f9 100%);
+            min-height: 100vh;
+        }
+
+        .enhanced-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .enhanced-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+        .enhanced-card h3 .text-blue-600 {
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .btn-gradient {
+            background: var(--gradient-primary) !important;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-gradient:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.3);
+        }
+
+        header .text-blue-600 {
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        button.bg-gradient-to-r.from-green-600.to-green-700,
+        button.bg-gradient-to-r.from-red-600.to-red-700 {
+            background: var(--gradient-primary) !important;
+        }
+
+        .bg-gradient-to-r.from-blue-50.to-purple-50,
+        .bg-gradient-to-r.from-red-50.to-orange-50,
+        .bg-gradient-to-r.from-green-50.to-teal-50,
+        .bg-gradient-to-r.from-purple-50.to-pink-50,
+        .bg-gradient-to-r.from-green-50.to-emerald-50 {
+            background: var(--gradient-primary-ultralight) !important;
+        }
+
+        .text-blue-600, .text-purple-600, .text-orange-600, .text-green-600 {
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .map-container + div {
+            background: var(--gradient-primary-ultralight) !important;
+        }
+        .map-container + div .text-blue-600 {
+            background: none;
+            -webkit-background-clip: initial;
+            -webkit-text-fill-color: var(--primary-color);
+        }
+
+        #app .w-12.h-12.bg-gradient-to-br.from-blue-100.to-purple-100 {
+            background: var(--gradient-primary) !important;
+        }
+        #app .w-12.h-12.bg-gradient-to-br.from-blue-100.to-purple-100 i {
+            color: white !important;
+        }
+
+        .bg-gradient-to-r.from-red-50.to-orange-50.border-2.border-red-200 {
+            background: var(--gradient-primary-ultralight) !important;
+            border-color: rgba(139, 92, 246, 0.2) !important;
+        }
+        .bg-gradient-to-r.from-red-50.to-orange-50.border-2.border-red-200 .text-red-600 {
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .bg-gradient-to-r.from-red-50.to-orange-50.border-2.border-red-200 .text-red-500 {
+            color: var(--primary-color) !important;
+        }
+
+        button.bg-gradient-to-r.from-red-600.to-red-700 {
+            background: var(--gradient-primary) !important;
+        }
+    </style>
+</head>
+<body class="enhanced-main-bg">
+<div id="app">
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center">
+                <div class="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold mr-2">司</div>
+                <h1 class="text-xl font-bold text-blue-600">乌拉打车</h1>
+            </div>
+
+            <nav class="hidden md:flex items-center space-x-6">
+                <a href="driver-home.html" class="nav-item py-2 transition hover:text-blue-600 active">
+                    <i class="fas fa-home mr-1"></i>首页
+                </a>
+                <a href="driver-orders.html" class="nav-item py-2 transition hover:text-blue-600">
+                    <i class="fas fa-list-alt mr-1"></i>我的订单
+                </a>
+                <a href="driver-vehicles.html" class="nav-item py-2 transition hover:text-blue-600">
+                    <i class="fas fa-car mr-1"></i>我的车辆
+                </a>
+                <a href="wallet.html" class="nav-item py-2 transition hover:text-blue-600">
+                    <i class="fas fa-wallet mr-1"></i>我的钱包
+                </a>
+            </nav>
+
+            <div class="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer overflow-hidden" @click="goUserProfile">
+                <div v-if="loadingAvatar" class="w-full h-full bg-gray-100 flex items-center justify-center">
+                    <div class="w-4 h-4 border-t-2 border-blue-600 rounded-full animate-spin"></div>
+                </div>
+                <img v-else :src="userInfo.avatar || defaultAvatar" :alt="userInfo.name" class="w-full h-full object-cover">
+                <div v-if="!userInfo.avatar && !loadingAvatar" class="w-full h-full avatar-placeholder flex items-center justify-center">
+                    <i class="fas fa-user text-white text-sm"></i>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <div class="max-w-4xl mx-auto">
+            <div class="enhanced-card rounded-3xl shadow-xl p-6 mb-8 flex flex-wrap justify-between items-center gap-4">
+                <div class="flex items-center">
+                    <h2 class="text-xl font-bold text-gray-800">接单管理</h2>
+                    <span v-if="autoAccepting" class="ml-3 status-tag bg-green-100 text-green-800">
+                        <i class="fas fa-circle text-xs animate-pulse mr-1"></i>智能接单中
+                    </span>
+                </div>
+
+                <div class="flex gap-3">
+                    <button
+                            @click="randomLocateInJinan"
+                            class="btn-gradient text-white px-5 py-3 rounded-xl transition flex items-center font-medium shadow-lg"
+                    >
+                        <i class="fas fa-map-marker-alt mr-2"></i>济南随机定位
+                    </button>
+                    <button
+                            :class="autoAccepting ? 'bg-gradient-to-r from-red-600 to-red-700 text-white' : 'bg-gradient-to-r from-green-600 to-green-700 text-white'"
+                            class="px-5 py-3 rounded-xl transition flex items-center font-medium shadow-lg hover:shadow-xl"
+                            @click="toggleAutoAccept"
+                    >
+                        <i v-if="autoAccepting" class="fas fa-power-off mr-2"></i>
+                        <i v-else class="fas fa-bolt mr-2"></i>
+                        {{ autoAccepting ? '关闭智能接单' : '开启智能接单' }}
+                    </button>
+                </div>
+            </div>
+            <div class="enhanced-card rounded-3xl shadow-xl p-6 mb-8">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                    <i class="fas fa-map-marked-alt text-blue-600 mr-2"></i>
+                    实时位置与路线
+                </h3>
+                <div id="mapContainer" class="map-container"></div>
+                <div class="mt-4 p-3 bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl border border-blue-100">
+                    <i class="fas fa-location-arrow text-blue-600 mr-2"></i>
+                    <span class="text-sm text-gray-700">当前位置: {{ driverLocation.address || '定位中...' }}</span>
+                </div>
+            </div>
+
+            <div v-if="currentOrder.orderId" class="enhanced-card rounded-3xl shadow-xl p-6 mb-8">
+                <h3 class="text-lg font-bold mb-6 flex items-center">
+                    <i class="fas fa-receipt text-blue-600 mr-2"></i>
+                    当前订单 #{{ currentOrder.orderId }}
+                </h3>
+                <div class="space-y-4">
+                    <div class="flex items-start p-3 bg-gradient-to-r from-red-50 to-orange-50 rounded-xl">
+                        <i class="fas fa-map-marker-alt text-red-500 mr-3 mt-1"></i>
+                        <div>
+                            <div class="text-xs text-gray-500 mb-1">出发地</div>
+                            <div class="font-medium">{{ currentOrder.startAddress }}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-start p-3 bg-gradient-to-r from-green-50 to-teal-50 rounded-xl">
+                        <i class="fas fa-map-marker-alt text-green-500 mr-3 mt-1"></i>
+                        <div>
+                            <div class="text-xs text-gray-500 mb-1">目的地</div>
+                            <div class="font-medium">{{ currentOrder.endAddress }}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between p-3 bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl">
+                        <span class="text-gray-600 flex items-center">
+                            <i class="fas fa-yen-sign mr-2 text-blue-600"></i>
+                            预计费用
+                        </span>
+                        <span class="font-bold text-blue-600 text-lg">¥{{ currentOrder.estimatedPrice ? currentOrder.estimatedPrice.toFixed(2) : '0.00' }}</span>
+                    </div>
+                    <div v-if="currentOrder.estimatedTime" class="flex items-center justify-between p-3 bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl">
+                        <span class="text-gray-600 flex items-center">
+                            <i class="fas fa-clock mr-2 text-purple-600"></i>
+                            预计时长
+                        </span>
+                        <span class="font-semibold text-purple-600">{{ currentOrder.estimatedTime }}分钟</span>
+                    </div>
+                </div>
+
+                <button
+                        v-if="autoAccepting"
+                        @click="endCurrentOrder"
+                        class="w-full mt-6 bg-gradient-to-r from-green-600 to-green-700 text-white px-6 py-4 rounded-xl hover:shadow-xl transition-all duration-300 font-semibold"
+                >
+                    <i class="fas fa-check-circle mr-2"></i>
+                    完成订单
+                </button>
+            </div>
+
+            <div v-else-if="!currentOrder.orderId && autoAccepting" class="enhanced-card rounded-3xl shadow-xl p-12 text-center">
+                <div class="w-20 h-20 bg-gradient-to-br from-blue-100 to-purple-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-clock text-4xl text-blue-600"></i>
+                </div>
+                <p class="text-gray-700 font-medium text-lg mb-2">正在等待新订单...</p>
+                <p class="text-sm text-gray-500">系统将自动接取附近最合适的订单</p>
+            </div>
+
+            <div v-else class="enhanced-card rounded-3xl shadow-xl p-12 text-center">
+                <div class="w-20 h-20 bg-gradient-to-br from-gray-100 to-gray-200 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-taxi text-4xl text-gray-400"></i>
+                </div>
+                <p class="text-gray-700 font-medium text-lg mb-2">请开启智能接单</p>
+                <p class="text-sm text-gray-500">开启后将自动接收附近订单</p>
+            </div>
+        </div>
+    </main>
+
+    <div v-if="showGrabDialog" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl w-full max-w-md p-8 shadow-2xl transform transition-all duration-300">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-2xl font-bold text-gray-800">新订单通知</h3>
+                <div class="w-12 h-12 bg-gradient-to-br from-blue-100 to-purple-100 rounded-full flex items-center justify-center">
+                    <i class="fas fa-bell text-blue-600 text-xl"></i>
+                </div>
+            </div>
+
+            <div class="space-y-4 mb-6">
+                <div class="flex items-center justify-between p-3 bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl">
+                    <span class="text-gray-600">距离您：</span>
+                    <span class="font-semibold text-blue-600">{{ currentGrabOrder.distance.toFixed(1) }}公里</span>
+                </div>
+
+                <div class="p-3 bg-gradient-to-r from-red-50 to-orange-50 rounded-xl">
+                    <div class="text-xs text-gray-500 mb-1">出发地</div>
+                    <div class="font-medium">{{ currentGrabOrder.order.startAddress }}</div>
+                </div>
+
+                <div class="p-3 bg-gradient-to-r from-green-50 to-teal-50 rounded-xl">
+                    <div class="text-xs text-gray-500 mb-1">目的地</div>
+                    <div class="font-medium">{{ currentGrabOrder.order.endAddress }}</div>
+                </div>
+
+                <div class="flex items-center justify-between p-3 bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl">
+                    <span class="text-gray-600">车型：</span>
+                    <span class="font-medium">{{ getCarTypeText(currentGrabOrder.order.carType) }}</span>
+                </div>
+
+                <div class="flex items-center justify-between p-4 bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl border-2 border-green-200">
+                    <span class="text-gray-600 font-medium">预估费用：</span>
+                    <span class="font-bold text-green-600 text-2xl">¥{{ currentGrabOrder.order.estimatedPrice.toFixed(2) }}</span>
+                </div>
+
+                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                    <span class="text-gray-600 text-sm">下单时间：</span>
+                    <span class="text-sm text-gray-500">{{ formatTime(currentGrabOrder.order.createTime) }}</span>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-r from-red-50 to-orange-50 border-2 border-red-200 rounded-xl p-4 mb-6 text-center">
+                <div class="text-red-600 font-bold text-lg">
+                    <i class="fas fa-clock mr-2"></i>
+                    倒计时：{{ grabCountdown }}秒
+                </div>
+                <div class="text-xs text-red-500 mt-2">超时未接单将自动放弃</div>
+            </div>
+
+            <div v-if="showRejectionReason" class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">拒单原因：</label>
+                <select v-model="rejectionReason" class="w-full p-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-300">
+                    <option value="">请选择拒单原因</option>
+                    <option value="距离太远">距离太远</option>
+                    <option value="路线不顺">路线不顺</option>
+                    <option value="时间冲突">时间冲突</option>
+                    <option value="其他原因">其他原因</option>
+                </select>
+            </div>
+
+            <div class="flex gap-3">
+                <button @click="showRejectionReason = !showRejectionReason" class="flex-1 py-4 border-2 border-gray-300 rounded-xl hover:bg-gray-50 transition-all duration-300 font-medium">
+                    <i class="fas fa-times mr-2"></i>{{ showRejectionReason ? '取消' : '拒单' }}
+                </button>
+                <button @click="grabOrder" class="flex-1 py-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl hover:shadow-xl transition-all duration-300 font-medium">
+                    <i class="fas fa-check mr-2"></i>立即接单
+                </button>
+            </div>
+
+            <div v-if="showRejectionReason" class="mt-3">
+                <button @click="confirmRejection" class="w-full py-4 bg-gradient-to-r from-red-600 to-red-700 text-white rounded-xl hover:shadow-xl transition-all duration-300 font-medium">
+                    <i class="fas fa-times mr-2"></i>确认拒单
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div v-if="showToast" class="toast">
+        <i class="fas fa-info-circle mr-2"></i>
+        {{ toastMessage }}
+    </div>
+</div>
+
+<script>
+    window.onload = function() {
+        if (typeof AMap === 'undefined') {
+            console.error('高德地图API加载失败，请检查API密钥和安全密钥是否正确配置');
+            alert('地图加载失败，请检查API配置');
+            return;
+        }
+
+        const { createApp, ref, onMounted, onUnmounted } = Vue;
+        axios.defaults.baseURL = 'http://localhost:8080';
+
+        createApp({
+            setup() {
+                const defaultAvatar = ref("./images/default-avatar.png");
+                const userInfo = ref({ name: '司机', avatar: '', userId: null });
+                const loadingAvatar = ref(false);
+
+                const driverLocation = ref({ lng: 117.000923, lat: 36.675807, address: '济南市' });
+                let map = null;
+                let driving = null;
+                let driverMarker = null;
+                let startMarker = null;
+                let endMarker = null;
+
+                const autoAccepting = ref(false);
+                const autoAcceptInterval = ref(null);
+                const currentOrder = ref({ id: null, status: 0 });
+                const totalIncome = ref(0);
+                const currentTime = ref('00:00');
+                const timeInterval = ref(null);
+                const currentOrderPolling = ref(null);
+                const locationInterval = ref(null);
+                let tripStartTime = null;
+
+                const showToast = ref(false);
+                const toastMessage = ref('');
+
+                const showGrabDialog = ref(false);
+                const currentGrabOrder = ref(null);
+                const grabCountdown = ref(30);
+                const grabTimer = ref(null);
+
+                const showRejectionReason = ref(false);
+                const rejectionReason = ref('');
+
+                const endCurrentOrder = async () => {
+                    if (!confirm('确定要结束当前订单吗？这将终止此次行程。')) {
+                        return;
+                    }
+
+                    try {
+                        const response = await axios.post(`/api/order/finish`, {
+                            driverId: userInfo.value.userId,
+                            reason: '司机主动结束订单'
+                        });
+
+                        if (response.data.success) {
+                            showToast.value = true;
+                            toastMessage.value = '订单已成功结束';
+
+                            currentOrder.value = { id: null, status: 0 };
+
+                            if (timeInterval.value) {
+                                clearInterval(timeInterval.value);
+                                timeInterval.value = null;
+                                currentTime.value = '00:00';
+                            }
+                            setTimeout(() => {
+                                showToast.value = false;
+                            }, 2000);
+                        } else {
+                            showToast.value = true;
+                            toastMessage.value = response.data.message || '结束订单失败';
+                            setTimeout(() => {
+                                showToast.value = false;
+                            }, 2000);
+                        }
+                    } catch (error) {
+                        console.error('结束订单失败:', error);
+                        showToast.value = true;
+                        toastMessage.value = '网络错误，结束订单失败';
+                        setTimeout(() => {
+                            showToast.value = false;
+                        }, 2000);
+                    }
+                };
+
+                const startAutoAcceptPolling = () => {
+                    autoAcceptInterval.value = setInterval(async () => {
+                        if (!autoAccepting.value || currentOrder.value.id || showGrabDialog.value) {
+                            return;
+                        }
+
+                        let userId = userInfo.value.userId;
+                        if (!userId) {
+                            try {
+                                const userData = localStorage.getItem('userInfo');
+                                if (userData) {
+                                    const user = JSON.parse(userData);
+                                    userId = user.userId;
+                                    console.log('从localStorage获取到司机ID:', driverId);
+                                }
+                            } catch (err) {
+                                console.error('从localStorage获取司机ID失败:', err);
+                            }
+                        }
+
+                        console.log('开始查询附近订单...');
+                        console.log('司机ID:', userId);
+                        console.log('司机位置:', driverLocation.value);
+
+                        try {
+                            if (userId) {
+                                console.log('调用智能派单接口...');
+                                const response = await axios.get(`/api/order/nearby/smart`, {
+                                    params: {
+                                        lng: driverLocation.value.lng,
+                                        lat: driverLocation.value.lat,
+                                        userId: userId,
+                                        radius: 1000.0
+                                    }
+                                });
+                                const nearbyOrders = response.data || [];
+                                console.log('智能派单结果:', nearbyOrders);
+
+                                if (nearbyOrders.length > 0) {
+                                    console.log('找到订单，准备显示弹窗...');
+                                    console.log('订单数据:', nearbyOrders[0]);
+                                    currentGrabOrder.value = nearbyOrders[0];
+                                    console.log('设置currentGrabOrder:', currentGrabOrder.value);
+                                    showGrabDialog.value = true;
+                                    console.log('设置showGrabDialog为true:', showGrabDialog.value);
+                                    startGrabCountdown();
+                                    console.log('开始倒计时');
+                                    return;
+                                }
+                            }
+                        } catch (err) {
+                            console.error('智能派单接口调用失败:', err);
+                        }
+
+                    }, 5000);
+                };
+
+                const startGrabCountdown = () => {
+                    grabCountdown.value = 30;
+                    grabTimer.value = setInterval(() => {
+                        grabCountdown.value--;
+                        if (grabCountdown.value <= 0) {
+                            abandonOrder();
+                        }
+                    }, 1000);
+                };
+
+                const grabOrder = async () => {
+                    if (!currentGrabOrder.value) return;
+
+                    let driverId = userInfo.value.userId;
+                    if (!driverId) {
+                        try {
+                            const userData = localStorage.getItem('userInfo');
+                            if (userData) {
+                                const user = JSON.parse(userData);
+                                driverId = user.userId;
+                            }
+                        } catch (err) {
+                            console.error('从localStorage获取司机ID失败:', err);
+                        }
+                    }
+
+                    if (!driverId) {
+                        showToastMessage('无法获取司机ID，请重新登录');
+                        return;
+                    }
+
+                    try {
+                        const response = await axios.post(
+                            `/api/order/grab/${currentGrabOrder.value.order.orderId}/${driverId}`
+                        );
+                        if (response.data === "抢单成功") {
+                            showToastMessage("抢单成功！");
+                            currentOrder.value = currentGrabOrder.value.order;
+                            startOrderProcess();
+                        } else {
+                            showToastMessage("订单已被抢！");
+                        }
+                    } catch (err) {
+                        showToastMessage("抢单失败");
+                    } finally {
+                        closeGrabDialog();
+                    }
+                };
+
+                const abandonOrder = async () => {
+                    if (!currentGrabOrder.value) return;
+
+                    let driverId = userInfo.value.userId;
+                    if (!driverId) {
+                        try {
+                            const userData = localStorage.getItem('userInfo');
+                            if (userData) {
+                                const user = JSON.parse(userData);
+                                driverId = user.userId;
+                            }
+                        } catch (err) {
+                            console.error('从localStorage获取司机ID失败:', err);
+                        }
+                    }
+
+                    if (!driverId) {
+                        showToastMessage('无法获取司机ID，请重新登录');
+                        return;
+                    }
+
+                    try {
+                        await axios.post(`/api/order/reject/${currentGrabOrder.value.order.orderId}/${driverId}`, null, {
+                            params: {
+                                reason: '司机主动放弃'
+                            }
+                        });
+
+                        showToastMessage('已放弃订单');
+                    } catch (err) {
+                        console.error('拒单失败:', err);
+                        showToastMessage('拒单失败，请重试');
+                    } finally {
+                        closeGrabDialog();
+                    }
+                };
+
+                const confirmRejection = async () => {
+                    if (!currentGrabOrder.value || !rejectionReason.value) return;
+
+                    let driverId = userInfo.value.userId;
+                    if (!driverId) {
+                        try {
+                            const userData = localStorage.getItem('userInfo');
+                            if (userData) {
+                                const user = JSON.parse(userData);
+                                driverId = user.userId;
+                            }
+                        } catch (err) {
+                            console.error('从localStorage获取司机ID失败:', err);
+                        }
+                    }
+
+                    if (!driverId) {
+                        showToastMessage('无法获取司机ID，请重新登录');
+                        return;
+                    }
+
+                    try {
+                        await axios.post(`/api/order/reject/${currentGrabOrder.value.order.orderId}/${driverId}`, null, {
+                            params: {
+                                reason: rejectionReason.value
+                            }
+                        });
+                        showToastMessage('已拒单');
+                        closeGrabDialog();
+                    } catch (err) {
+                        console.error('拒单失败:', err);
+                        showToastMessage('拒单失败，请重试');
+                    }
+                };
+
+                const closeGrabDialog = () => {
+                    showGrabDialog.value = false;
+                    clearInterval(grabTimer.value);
+                    grabTimer.value = null;
+                    showRejectionReason.value = false;
+                    rejectionReason.value = '';
+                };
+
+                const showToastMessage = (message) => {
+                    toastMessage.value = message;
+                    showToast.value = true;
+                    setTimeout(() => {
+                        showToast.value = false;
+                    }, 2000);
+                };
+
+                const fetchUserInfo = () => {
+                    loadingAvatar.value = true;
+                    try {
+                        const userData = localStorage.getItem('userInfo');
+                        console.log('localStorage中的用户数据:', userData);
+
+                        if (userData) {
+                            userInfo.value = JSON.parse(userData);
+                            console.log('解析后的用户信息:', userInfo.value);
+                        }
+                        userInfo.value.avatar = userInfo.value.avatar || defaultAvatar.value;
+                    } catch (err) {
+                        console.error('获取用户信息失败:', err);
+                    } finally {
+                        loadingAvatar.value = false;
+                    }
+                };
+
+                const goUserProfile = () => {
+                    window.location.href = 'user-profile.html';
+                };
+
+                const initMap = () => {
+                    try {
+                        map = new AMap.Map('mapContainer', {
+                            zoom: 14,
+                            center: [driverLocation.value.lng, driverLocation.value.lat]
+                        });
+
+                        driverMarker = new AMap.Marker({
+                            position: [driverLocation.value.lng, driverLocation.value.lat],
+                            map: map,
+                            icon: new AMap.Icon({
+                                size: new AMap.Size(32, 32),
+                                image: 'https://a.amap.com/jsapi_demos/static/demo-center/icons/poi-marker-default.png'
+                            }),
+                            anchor: 'bottom-center',
+                            zIndex: 100
+                        });
+
+                        AMap.plugin('AMap.Driving', () => {
+                            driving = new AMap.Driving({
+                                map: map,
+                                panel: false,
+                                hideMarkers: false,
+                                policy: AMap.DrivingPolicy.LEAST_TIME,
+                                showTraffic: true,
+                                autoFitView: true
+                            });
+                        });
+                    } catch (error) {
+                        console.error('地图初始化失败:', error);
+                        showToastMessage('地图加载失败，请检查API配置');
+                    }
+                };
+
+                const updateDriverMarker = () => {
+                    if (driverMarker) {
+                        driverMarker.setPosition([driverLocation.value.lng, driverLocation.value.lat]);
+                    }
+                    if (map) {
+                        map.setCenter([driverLocation.value.lng, driverLocation.value.lat]);
+                    }
+                };
+
+                const addStartMarker = (lng, lat) => {
+                    if (startMarker) {
+                        startMarker.remove();
+                    }
+                    startMarker = new AMap.Marker({
+                        position: [lng, lat],
+                        map: map,
+                        icon: new AMap.Icon({
+                            size: new AMap.Size(28, 28),
+                            image: 'https://a.amap.com/jsapi_demos/static/demo-center/icons/poi-marker-red.png'
+                        }),
+                        anchor: 'bottom-center'
+                    });
+                };
+
+                const addEndMarker = (lng, lat) => {
+                    if (endMarker) {
+                        endMarker.remove();
+                    }
+                    endMarker = new AMap.Marker({
+                        position: [lng, lat],
+                        map: map,
+                        icon: new AMap.Icon({
+                            size: new AMap.Size(28, 28),
+                            image: 'https://a.amap.com/jsapi_demos/static/demo-center/icons/poi-marker-green.png'
+                        }),
+                        anchor: 'bottom-center'
+                    });
+                };
+
+                const randomLocateInJinan = () => {
+                    const lngMin = 116.90, lngMax = 117.20;
+                    const latMin = 36.50, latMax = 36.80;
+
+                    const randomLng = parseFloat((lngMin + Math.random() * (lngMax - lngMin)).toFixed(6));
+                    const randomLat = parseFloat((latMin + Math.random() * (latMax - latMin)).toFixed(6));
+
+                    driverLocation.value.lng = randomLng;
+                    driverLocation.value.lat = randomLat;
+
+                    updateDriverMarker();
+
+                    AMap.plugin('AMap.Geocoder', () => {
+                        const geocoder = new AMap.Geocoder({
+                            radius: 1000,
+                            extensions: "all"
+                        });
+
+                        geocoder.getAddress([randomLng, randomLat], (status, result) => {
+                            if (status === 'complete' && result.info === 'OK') {
+                                driverLocation.value.address = result.regeocode.formattedAddress;
+                                showToastMessage('已更新位置: ' + result.regeocode.formattedAddress);
+                            }
+                        });
+                    });
+                };
+
+                const toggleAutoAccept = () => {
+                    if (autoAccepting.value) {
+                        autoAccepting.value = false;
+                        if (autoAcceptInterval.value) {
+                            clearInterval(autoAcceptInterval.value);
+                            autoAcceptInterval.value = null;
+                        }
+                        showToastMessage('已关闭智能接单');
+                        disconnectWebSocket();
+                    } else {
+                        autoAccepting.value = true;
+                        showToastMessage('已开启智能接单，将自动接收附近订单');
+                        startAutoAcceptPolling();
+                        initWebSocket();
+                    }
+                };
+
+
+                const startCurrentOrderPolling = () => {
+                    if (currentOrderPolling.value) {
+                        clearInterval(currentOrderPolling.value);
+                    }
+
+                    currentOrderPolling.value = setInterval(async () => {
+                        if (!currentOrder.value?.id) {
+                            clearInterval(currentOrderPolling.value);
+                            return;
+                        }
+
+                        try {
+                            const response = await axios.get(`/api/order/${currentOrder.value.id}`);
+                            currentOrder.value = response.data;
+
+                            if (currentOrder.value.status === 4) {
+                                clearInterval(currentOrderPolling.value);
+                                showToastMessage('订单已完成');
+                            }
+                        } catch (err) {
+                            console.error('获取订单信息失败:', err);
+                        }
+                    }, 3000);
+                };
+
+                const startOrderProcess = () => {
+                    addStartMarker(currentOrder.value.startLng, currentOrder.value.startLat);
+
+                    showRouteToStartPoint();
+
+                    const distance = calculateDistance(
+                        driverLocation.value.lng, driverLocation.value.lat,
+                        currentOrder.value.startLng, currentOrder.value.startLat
+                    );
+                    const estimatedTime = distance * 1.25;
+                    currentOrder.value.estimatedTime = Math.round(estimatedTime);
+
+                    const simulateTime = estimatedTime * 0.5 * 1000;
+                    setTimeout(() => {
+                        if (currentOrder.value.status === 1) {
+                            currentOrder.value.status = 2;
+                            showToastMessage('已到达出发点，请等待乘客上车');
+                            updateMapToStartPoint();
+                        }
+                    }, simulateTime);
+                    startCurrentOrderPolling();
+                };
+
+                const showRouteToStartPoint = () => {
+                    if (!driving || !currentOrder.value) return;
+
+                    driving.clear();
+
+                    const startPoint = new AMap.LngLat(driverLocation.value.lng, driverLocation.value.lat);
+                    const endPoint = new AMap.LngLat(currentOrder.value.startLng, currentOrder.value.startLat);
+
+                    driving.search(startPoint, endPoint, (status, result) => {
+                        if (status === 'complete') {
+                            console.log('路线规划完成');
+                        } else {
+                            console.error('路线规划失败:', result);
+                            showToastMessage('路线规划失败，请重试');
+                        }
+                    });
+                };
+
+                const startLocationUpdate = () => {
+                    locationInterval.value = setInterval(async () => {
+                        let driverId = userInfo.value.userId;
+                        if (!driverId) {
+                            try {
+                                const userData = localStorage.getItem('userInfo');
+                                if (userData) {
+                                    const user = JSON.parse(userData);
+                                    driverId = user.userId;
+                                }
+                            } catch (err) {
+                                console.error('从localStorage获取司机ID失败:', err);
+                            }
+                        }
+
+                        if (!driverId) return;
+
+                        try {
+                            const lngOffset = (Math.random() - 0.5) * 0.001;
+                            const latOffset = (Math.random() - 0.5) * 0.001;
+
+                            driverLocation.value.lng += lngOffset;
+                            driverLocation.value.lat += latOffset;
+                            updateDriverMarker();
+                            if (autoAccepting.value && !currentOrder.value.id) {
+                                checkNearbyOrders();
+                            }
+                        } catch (err) {
+                            console.error('位置更新失败:', err);
+                        }
+                    }, 3000);
+                };
+
+                const initWebSocket = () => {
+                    if (!autoAccepting.value) {
+                        console.log('智能接单未开启，不建立WebSocket连接');
+                        return;
+                    }
+
+                    try {
+                        let driverId = userInfo.value.userId;
+                        if (!driverId) {
+                            try {
+                                const userData = localStorage.getItem('userInfo');
+                                if (userData) {
+                                    const user = JSON.parse(userData);
+                                    driverId = user.userId;
+                                }
+                            } catch (err) {
+                                console.error('从localStorage获取司机ID失败:', err);
+                                return;
+                            }
+                        }
+
+                        if (!driverId) {
+                            console.error('无法获取司机ID，无法建立WebSocket连接');
+                            return;
+                        }
+
+                        const wsUrl = `ws://${window.location.host}/ws/driver?driverId=${driverId}`;
+                        window.driverWebSocket = new WebSocket(wsUrl);
+
+                        window.driverWebSocket.onopen = () => {
+                            console.log('WebSocket连接建立成功，司机上线');
+                            showToastMessage('已连接到服务器，开始接收订单');
+
+                            window.heartbeatInterval = setInterval(() => {
+                                if (window.driverWebSocket && window.driverWebSocket.readyState === WebSocket.OPEN) {
+                                    window.driverWebSocket.send(JSON.stringify({
+                                        type: 'heartbeat',
+                                        driverId: driverId,
+                                        timestamp: Date.now()
+                                    }));
+                                }
+                            }, 3000);
+                        };
+
+                        window.driverWebSocket.onclose = () => {
+                            console.log('WebSocket连接已关闭，司机下线');
+                            showToastMessage('连接已断开，无法接收订单');
+
+                            if (window.heartbeatInterval) {
+                                clearInterval(window.heartbeatInterval);
+                                window.heartbeatInterval = null;
+                            }
+                        };
+
+                        window.driverWebSocket.onerror = (error) => {
+                            console.error('WebSocket连接错误:', error);
+                            showToastMessage('连接出错，请刷新页面重试');
+                        };
+                        window.driverWebSocket.onmessage = (event) => {
+                            try {
+                                const data = JSON.parse(event.data);
+                                console.log('收到WebSocket消息:', data);
+
+                                if (data.type === 'connect' && data.status === 'success') {
+                                    showToastMessage('连接成功，开始接收订单');
+                                }
+                            } catch (err) {
+                                console.error('解析WebSocket消息失败:', err);
+                            }
+                        };
+
+                    } catch (err) {
+                        console.error('初始化WebSocket失败:', err);
+                        showToastMessage('连接失败，请刷新页面重试');
+                    }
+                };
+
+                const disconnectWebSocket = () => {
+                    if (window.heartbeatInterval) {
+                        clearInterval(window.heartbeatInterval);
+                        window.heartbeatInterval = null;
+                    }
+
+                    if (window.driverWebSocket) {
+                        window.driverWebSocket.close();
+                        window.driverWebSocket = null;
+                    }
+
+                    console.log('WebSocket连接已断开，司机下线');
+                    showToastMessage('已断开连接，停止接收订单');
+                };
+
+                const checkNearbyOrders = async () => {
+                    try {
+                        let userId = userInfo.value.userId;
+                        if (!userId) {
+                            try {
+                                const userData = localStorage.getItem('userInfo');
+                                if (userData) {
+                                    const user = JSON.parse(userData);
+                                    userId = user.userId;
+                                }
+                            } catch (err) {
+                                console.error('从localStorage获取司机ID失败:', err);
+                            }
+                        }
+
+                        if (userId) {
+                            const response = await axios.get(`/api/order/nearby/smart`, {
+                                params: {
+                                    lng: driverLocation.value.lng,
+                                    lat: driverLocation.value.lat,
+                                    userId: userId,
+                                    radius: 100.0
+                                }
+                            });
+                            return response.data || [];
+                        }
+
+                        const response = await axios.get(`/api/order/nearby`, {
+                            params: {
+                                lng: driverLocation.value.lng,
+                                lat: driverLocation.value.lat,
+                                radius: 100.0
+                            }
+                        });
+                        return response.data || [];
+                    } catch (err) {
+                        console.error('检查附近订单失败:', err);
+                        return [];
+                    }
+                };
+
+                const showRouteToDestination = () => {
+                    if (!driving || !currentOrder.value) return;
+
+                    driving.clear();
+
+                    const startPoint = new AMap.LngLat(currentOrder.value.startLng, currentOrder.value.startLat);
+                    const endPoint = new AMap.LngLat(currentOrder.value.endLng, currentOrder.value.endLat);
+
+                    addEndMarker(currentOrder.value.endLng, currentOrder.value.endLat);
+
+                    driving.search(startPoint, endPoint, (status, result) => {
+                        if (status === 'complete') {
+                            console.log('路线规划完成');
+                        } else {
+                            console.error('路线规划失败:', result);
+                            showToastMessage('路线规划失败，请重试');
+                        }
+                    });
+                };
+
+                const arriveAtStartPoint = () => {
+                    currentOrder.value.status = 2;
+                    showToastMessage('已到达出发点');
+                    updateMapToStartPoint();
+                };
+
+                const updateMapToStartPoint = () => {
+                    driverLocation.value.lng = currentOrder.value.startLng;
+                    driverLocation.value.lat = currentOrder.value.startLat;
+                    updateDriverMarker();
+                };
+
+                const calculateDistance = (lng1, lat1, lng2, lat2) => {
+                    const R = 6371;
+                    const dLat = (lat2 - lat1) * Math.PI / 180;
+                    const dLng = (lng2 - lng1) * Math.PI / 180;
+                    const a =
+                        Math.sin(dLat/2) * Math.sin(dLat/2) +
+                        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                        Math.sin(dLng/2) * Math.sin(dLng/2);
+                    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+                    return R * c;
+                };
+                const updateTripTime = () => {
+                    if (!tripStartTime) return;
+
+                    const now = new Date();
+                    const diffMs = now - tripStartTime;
+                    const diffMins = Math.floor(diffMs / 60000);
+                    const diffSecs = Math.floor((diffMs % 60000) / 1000);
+
+                    currentTime.value = `${diffMins.toString().padStart(2, '0')}:${diffSecs.toString().padStart(2, '0')}`;
+                };
+
+                const getOrderStatusText = (status) => {
+                    const statusMap = {
+                        0: '空闲',
+                        1: '已接单',
+                        2: '已到达出发点',
+                        3: '行程中',
+                        4: '已完成',
+                        5: '司机已到达'
+                    };
+                    return statusMap[status] || '未知状态';
+                };
+
+                const getOrderStatusClass = (status) => {
+                    const classMap = {
+                        0: 'text-gray-500',
+                        1: 'text-blue-600',
+                        2: 'text-purple-600',
+                        3: 'text-orange-600',
+                        4: 'text-green-600'
+                    };
+                    return classMap[status] || 'text-gray-500';
+                };
+
+                const formatTime = (timestamp) => {
+                    const date = new Date(timestamp);
+                    const year = date.getFullYear();
+                    const month = String(date.getMonth() + 1).padStart(2, '0');
+                    const day = String(date.getDate()).padStart(2, '0');
+                    const hours = String(date.getHours()).padStart(2, '0');
+                    const minutes = String(date.getMinutes()).padStart(2, '0');
+                    return `${year}-${month}-${day} ${hours}:${minutes}`;
+                };
+
+                const getCarTypeText = (carType) => {
+                    const carTypeMap = {
+                        1: '经济型',
+                        2: '舒适型',
+                        3: '豪华型',
+                        4: '商务型',
+                        5: '其他'
+                    };
+                    return carTypeMap[carType] || '未知车型';
+                };
+
+                onMounted(() => {
+                    fetchUserInfo();
+                    initMap();
+                    randomLocateInJinan();
+                    startLocationUpdate();
+
+                    console.log('页面加载完成，等待开启智能接单');
+                });
+
+                onUnmounted(() => {
+                    if (autoAcceptInterval.value) {
+                        clearInterval(autoAcceptInterval.value);
+                    }
+                    if (timeInterval.value) {
+                        clearInterval(timeInterval.value);
+                    }
+                    if (currentOrderPolling.value) {
+                        clearInterval(currentOrderPolling.value);
+                    }
+                    if (locationInterval.value) {
+                        clearInterval(locationInterval.value);
+                    }
+
+                    if (window.heartbeatInterval) {
+                        clearInterval(window.heartbeatInterval);
+                        window.heartbeatInterval = null;
+                    }
+
+                    if (window.driverWebSocket) {
+                        window.driverWebSocket.close();
+                        window.driverWebSocket = null;
+                    }
+
+                    console.log('页面卸载，已清理所有资源');
+                });
+
+                return {
+                    defaultAvatar,
+                    userInfo,
+                    loadingAvatar,
+                    goUserProfile,
+
+                    driverLocation,
+                    randomLocateInJinan,
+
+                    autoAccepting,
+                    toggleAutoAccept,
+                    currentOrder,
+                    totalIncome,
+                    currentTime,
+                    arriveAtStartPoint,
+                    getOrderStatusText,
+                    getOrderStatusClass,
+                    startAutoAcceptPolling,
+                    checkNearbyOrders,
+
+                    showGrabDialog,
+                    currentGrabOrder,
+                    grabCountdown,
+                    grabOrder,
+                    abandonOrder,
+                    showRejectionReason,
+                    rejectionReason,
+                    confirmRejection,
+                    endCurrentOrder,
+
+                    getCarTypeText,
+                    formatTime,
+
+                    showToast,
+                    toastMessage
+                };
+            }
+        }).mount('#app');
+    };
+</script>
+</body>
+</html>

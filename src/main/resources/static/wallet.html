@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>乌拉打车-我的钱包</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/axios/1.6.7/axios.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+
+        .nav-item.active {
+            color: #3b82f6;
+            font-weight: 600;
+            border-bottom: 3px solid #3b82f6;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(139, 92, 246, 0.05) 100%);
+            border-radius: 8px 8px 0 0;
+        }
+        .nav-item {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            padding: 12px 16px;
+            border-radius: 8px;
+        }
+        .nav-item:hover {
+            background: rgba(59, 130, 246, 0.05);
+            transform: translateY(-1px);
+        }
+
+        .avatar-placeholder {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .toast {
+            @apply fixed bottom-6 left-1/2 transform -translate-x-1/2 text-white py-3 px-6 rounded-xl z-50 transition-all duration-300;
+            background: linear-gradient(135deg, #1f2937 0%, #374151 100%);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .wallet-card {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        .wallet-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
+            backdrop-filter: blur(10px);
+        }
+        .wallet-card-content {
+            position: relative;
+            z-index: 10;
+        }
+        .wallet-card::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200px;
+            height: 200px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 50%;
+        }
+
+        .enhanced-header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .enhanced-main-bg {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #f1f5f9 100%);
+            min-height: 100vh;
+        }
+
+        .transaction-list {
+            max-height: 400px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(59, 130, 246, 0.5) transparent;
+        }
+        .transaction-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        .transaction-list::-webkit-scrollbar-thumb {
+            background-color: rgba(59, 130, 246, 0.5);
+            border-radius: 3px;
+        }
+        .transaction-item {
+            transition: all 0.2s ease;
+        }
+        .transaction-item:hover {
+            background-color: rgba(59, 130, 246, 0.03);
+            transform: translateX(4px);
+        }
+        .transaction-type-icon {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+        .filter-tab {
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        .filter-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="enhanced-main-bg font-sans">
+<div id="app">
+    <header class="enhanced-header shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center">
+                <div class="w-12 h-12 bg-gradient-to-br from-blue-600 to-purple-600 rounded-full flex items-center justify-center text-white font-bold mr-3 shadow-lg">乌</div>
+                <h1 class="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">乌拉打车</h1>
+            </div>
+
+            <nav class="hidden md:flex items-center space-x-6">
+                <template v-if="userRole === 1">
+                    <a href="driver-home.html" class="nav-item py-2 transition hover:text-blue-600">
+                        <i class="fas fa-home mr-1"></i>首页
+                    </a>
+                    <a href="driver-orders.html" class="nav-item py-2 transition hover:text-blue-600">
+                        <i class="fas fa-list-alt mr-1"></i>我的订单
+                    </a>
+                    <a href="driver-vehicles.html" class="nav-item py-2 transition hover:text-blue-600">
+                        <i class="fas fa-car mr-1"></i>我的车辆
+                    </a>
+                    <a href="wallet.html" class="nav-item py-2 transition hover:text-blue-600 active">
+                        <i class="fas fa-wallet mr-1"></i>我的钱包
+                    </a>
+                </template>
+
+                <template v-if="userRole === 0">
+                    <a href="customer-home.html" class="nav-item transition hover:text-blue-600">
+                        <i class="fas fa-home mr-2"></i>首页
+                    </a>
+                    <a href="customer-orders.html" class="nav-item transition hover:text-blue-600">
+                        <i class="fas fa-list-alt mr-2"></i>我的订单
+                    </a>
+                    <a href="wallet.html" class="nav-item transition hover:text-blue-600 active">
+                        <i class="fas fa-wallet mr-2"></i>我的钱包
+                    </a>
+                </template>
+            </nav>
+
+            <div class="w-10 h-10 rounded-full flex items-center justify-center cursor-pointer overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300" @click="goUserProfile">
+                <div v-if="loadingAvatar" class="w-full h-full bg-gray-100 flex items-center justify-center">
+                    <div class="w-4 h-4 border-t-2 border-blue-600 rounded-full animate-spin"></div>
+                </div>
+                <img v-else-if="userInfo.avatar" :src="userInfo.avatar" :alt="userInfo.name" class="w-full h-full object-cover">
+                <div v-else class="w-full h-full avatar-placeholder flex items-center justify-center">
+                    <i class="fas fa-user text-white text-sm"></i>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-10 max-w-3xl">
+        <h1 class="text-3xl font-bold text-gray-800 mb-8 text-center">我的钱包</h1>
+
+        <div class="wallet-card rounded-3xl shadow-2xl p-8 mb-8">
+            <div class="wallet-card-content">
+                <div v-if="loadingWallet" class="text-center py-12">
+                    <div class="w-10 h-10 border-t-3 border-white rounded-full animate-spin mx-auto mb-4"></div>
+                    <p class="text-white/90 text-lg">加载钱包信息中...</p>
+                </div>
+                <div v-else-if="errorMsg" class="text-center py-12 text-white">
+                    <i class="fas fa-exclamation-circle text-4xl mb-4 opacity-90"></i>
+                    <p class="text-lg">{{ errorMsg }}</p>
+                </div>
+                <div v-else class="text-center text-white">
+                    <div class="mb-4">
+                        <i class="fas fa-wallet text-4xl mb-4 opacity-90"></i>
+                    </div>
+                    <div class="text-5xl font-bold mb-3" style="text-shadow: 0 2px 10px rgba(0,0,0,0.3);">¥{{ formatMoney(walletInfo.money) }}</div>
+                    <p class="text-white/90 text-lg">可用余额</p>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="bg-white rounded-2xl shadow-lg p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-lg font-semibold text-gray-800 flex items-center">
+                    <i class="fas fa-exchange-alt text-blue-600 mr-2"></i>
+                    交易记录
+                </h3>
+            </div>
+
+            <div v-if="loadingTransactions" class="text-center py-12">
+                <div class="w-8 h-8 border-t-2 border-blue-600 rounded-full animate-spin mx-auto mb-4"></div>
+                <p class="text-gray-500">加载交易记录中...</p>
+            </div>
+
+            <div v-else-if="transactions.length === 0" class="text-center py-12">
+                <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-file-invoice text-2xl text-gray-400"></i>
+                </div>
+                <p class="text-gray-500">暂无交易记录</p>
+            </div>
+
+            <div v-else class="transaction-list space-y-1">
+                <div
+                        v-for="transaction in transactions"
+                        :key="transaction.id"
+                        class="transaction-item p-4 rounded-xl border border-gray-100 flex justify-between items-center"
+                >
+                    <div class="flex items-center">
+                        <div
+                                class="transaction-type-icon mr-4"
+                                :class="transaction.type === 2 ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'"
+                        >
+                            <i :class="transaction.type === 2 ? 'fas fa-arrow-down' : 'fas fa-arrow-up'"></i>
+                        </div>
+                        <div>
+                            <div class="font-medium text-gray-800">
+                                {{ transaction.type === 2 ? '订单收入' : '订单支付' }}
+                            </div>
+                            <div class="text-xs text-gray-500 mt-0.5">
+                                {{ formatDate(transaction.createTime) }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="font-semibold" :class="transaction.type === 2 ? 'text-green-600' : 'text-red-600'">
+                        {{ transaction.type === 2 ? '+' : '-' }}¥{{ formatMoney(transaction.amount) }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div v-if="showToast" class="toast">
+        <i class="fas fa-info-circle mr-2"></i>
+        {{ toastMessage }}
+    </div>
+</div>
+
+<script>
+    const { createApp, ref, onMounted } = Vue;
+    axios.defaults.baseURL = 'http://localhost:8080/api';
+
+    createApp({
+        setup() {
+            const userInfo = ref({ name: '用户', avatar: '' });
+            const userRole = ref(null);
+            const loadingAvatar = ref(false);
+            const defaultAvatar = ref('./images/default-avatar.png');
+
+            const walletInfo = ref({ money: 0 });
+            const loadingWallet = ref(false);
+            const errorMsg = ref('');
+            const showToast = ref(false);
+            const toastMessage = ref('');
+
+            const transactions = ref([]);
+            const loadingTransactions = ref(false);
+
+            onMounted(() => {
+                fetchUserRole();
+                fetchUserAvatar();
+                loadWallet();
+                loadTransactions();
+            });
+
+            const fetchUserRole = async () => {
+                try {
+                    const userId = localStorage.getItem('userId');
+                    if (!userId) {
+                        showToastMessage('未获取到用户信息，请重新登录');
+                        setTimeout(() => {
+                            window.location.href = 'login.html';
+                        }, 1500);
+                        return;
+                    }
+
+                    const response = await axios.get('/users/getRole', {
+                        params: { userId: parseInt(userId) }
+                    });
+
+                    userRole.value = response.data.role;
+
+                } catch (err) {
+                    console.error('获取用户角色失败:', err);
+                    showToastMessage('获取用户角色失败');
+                }
+            };
+
+            const fetchUserAvatar = async () => {
+                loadingAvatar.value = true;
+                try {
+                    const avatar = localStorage.getItem('avatar');
+                    userInfo.value.avatar = avatar || defaultAvatar.value;
+                } catch (err) {
+                    console.error('获取头像失败:', err);
+                    userInfo.value.avatar = defaultAvatar.value;
+                } finally {
+                    loadingAvatar.value = false;
+                }
+            };
+
+            const goUserProfile = () => {
+                window.location.href = 'user-profile.html';
+            };
+
+            const loadWallet = async () => {
+                loadingWallet.value = true;
+                errorMsg.value = '';
+                try {
+                    const userId = localStorage.getItem('userId');
+                    if (!userId) {
+                        errorMsg.value = '未获取到用户信息，请重新登录';
+                        return;
+                    }
+
+                    const response = await axios.get('/wallet', {
+                        params: {
+                            userId: parseInt(userId)
+                        }
+                    });
+                    walletInfo.value.money = response.data.money;
+                } catch (err) {
+                    errorMsg.value = '加载钱包信息失败：' + (err.response?.data || '服务器异常');
+                    console.error('加载钱包信息错误：', err);
+                } finally {
+                    loadingWallet.value = false;
+                }
+            };
+
+            const loadTransactions = async () => {
+                loadingTransactions.value = true;
+                try {
+                    const userId = localStorage.getItem('userId');
+                    if (!userId) {
+                        showToastMessage('未获取到用户信息，请重新登录');
+                        loadingTransactions.value = false;
+                        return;
+                    }
+
+                    const response = await axios.get('/wallet/transactions', {
+                        params: {
+                            userId: parseInt(userId)
+                        }
+                    });
+
+                    transactions.value = (response.data.transactions || []).map(transaction => ({
+                        id: transaction.transactionId,
+                        walletId: transaction.walletId,
+                        amount: transaction.amount,
+                        type: transaction.type,
+                        userId: transaction.userId,
+                        createTime: transaction.transactionTime
+                    }));
+
+                    if (transactions.value.length === 0) {
+                        showToastMessage('当前没有交易记录');
+                    }
+                } catch (err) {
+                    console.error('加载交易记录错误详情：', err);
+                    const errorDetails = err.response
+                        ? `状态码: ${err.response.status}, 信息: ${JSON.stringify(err.response.data)}`
+                        : err.message;
+                    showToastMessage(`加载交易记录失败：${errorDetails}`);
+                    transactions.value = [];
+                } finally {
+                    loadingTransactions.value = false;
+                }
+            };
+
+            const formatMoney = (amount) => {
+                if (!amount) return '0.00';
+                const num = typeof amount === 'string' ? parseFloat(amount) : amount;
+                return num.toFixed(2);
+            };
+
+            const formatDate = (dateString) => {
+                if (!dateString) return '';
+                const date = new Date(dateString);
+                return date.toLocaleString('zh-CN', {
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            };
+
+            const showToastMessage = (message) => {
+                toastMessage.value = message;
+                showToast.value = true;
+                setTimeout(() => {
+                    showToast.value = false;
+                }, 2000);
+            };
+
+            return {
+                userInfo,
+                userRole,
+                loadingAvatar,
+                goUserProfile,
+                walletInfo,
+                loadingWallet,
+                errorMsg,
+                showToast,
+                toastMessage,
+                transactions,
+                loadingTransactions,
+                formatMoney,
+                formatDate,
+                showToastMessage
+            };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>

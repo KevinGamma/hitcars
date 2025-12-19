@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>乌拉打车-乘客系统-我的订单</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/axios/1.6.7/axios.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+
+        .nav-item.active {
+            color: #3b82f6;
+            font-weight: 600;
+            border-bottom: 3px solid #3b82f6;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(139, 92, 246, 0.05) 100%);
+            border-radius: 8px 8px 0 0;
+        }
+        .nav-item {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            padding: 12px 16px;
+            border-radius: 8px;
+        }
+        .nav-item:hover {
+            background: rgba(59, 130, 246, 0.05);
+            transform: translateY(-1px);
+        }
+
+        .avatar-placeholder {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .toast {
+            @apply fixed bottom-6 left-1/2 transform -translate-x-1/2 text-white py-3 px-6 rounded-xl z-50 transition-all duration-300;
+            background: linear-gradient(135deg, #1f2937 0%, #374151 100%);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .order-card {
+            @apply bg-white rounded-2xl shadow-md p-6 mb-4 transition-all duration-300;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .order-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .status-tag {
+            @apply text-xs px-3 py-1 rounded-full inline-block font-medium;
+        }
+
+        .enhanced-main-bg {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #f1f5f9 100%);
+            min-height: 100vh;
+        }
+
+        .filter-btn {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .filter-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        .filter-btn-active {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .modal-overlay:not(.hidden) {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background-color: white;
+            border-radius: 1.5rem;
+            width: 90%;
+            max-width: 500px;
+            padding: 2rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            transform: translateY(-20px);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay:not(.hidden) .modal-content {
+            transform: translateY(0);
+        }
+
+        .star-active {
+            color: #F59E0B;
+        }
+
+        .btn-primary {
+            @apply text-white px-6 py-3 rounded-xl transition-all font-medium;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+        }
+        .order-card {
+            @apply bg-white rounded-3xl shadow-md p-6 mb-6 transition-all duration-300 overflow-hidden;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.05);
+        }
+        .order-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+        }
+
+        .order-card .bg-gradient-to-r.from-red-50 {
+            border-radius: 1.25rem;
+            padding: 1rem 1.25rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .order-card .bg-gradient-to-r.from-green-50 {
+            border-radius: 1.25rem;
+            padding: 1rem 1.25rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .order-card .bg-gradient-to-r.from-red-50::before,
+        .order-card .bg-gradient-to-r.from-green-50::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            border-radius: 2px 0 0 2px;
+        }
+
+        .order-card .bg-gradient-to-r.from-red-50::before {
+            background: linear-gradient(180deg, #ef4444 0%, #f97316 100%);
+        }
+
+        .order-card .bg-gradient-to-r.from-green-50::before {
+            background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+        }
+
+        .order-card button {
+            border-radius: 1rem !important;
+            padding: 0.65rem 1.25rem !important;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .order-card .flex.justify-between.items-start {
+            padding-bottom: 1rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px dashed rgba(0, 0, 0, 0.05);
+        }
+
+        .status-tag {
+            @apply text-xs px-3 py-1.5 rounded-full inline-block font-medium;
+            letter-spacing: 0.3px;
+        }
+
+        .order-card .text-green-600.text-lg {
+            font-size: 1.15rem;
+            letter-spacing: -0.5px;
+        }
+
+        .bg-white.rounded-3xl.shadow-xl {
+            border-radius: 2rem !important;
+            padding: 3rem 2rem;
+        }
+
+        .bg-white.rounded-3xl.shadow-xl.p-6 {
+            border-radius: 2rem !important;
+            padding: 1.5rem 2rem;
+        }
+
+        .flex.justify-center.mt-8.gap-3 button,
+        .flex.justify-center.mt-8.gap-3 div {
+            border-radius: 1rem !important;
+        }
+    </style>
+</head>
+<body class="enhanced-main-bg min-h-screen font-sans">
+<div id="app">
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center">
+                <div class="w-10 h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-full flex items-center justify-center text-white font-bold mr-2 shadow-lg">乌</div>
+                <h1 class="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">乌拉打车</h1>
+            </div>
+
+            <nav class="hidden md:flex items-center space-x-2">
+                <a href="customer-home.html" class="nav-item transition hover:text-blue-600">
+                    <i class="fas fa-home mr-2"></i>首页
+                </a>
+                <a href="customer-orders.html" class="nav-item transition hover:text-blue-600 active">
+                    <i class="fas fa-list-alt mr-2"></i>我的订单
+                </a>
+                <a href="wallet.html" class="nav-item transition hover:text-blue-600">
+                    <i class="fas fa-wallet mr-2"></i>我的钱包
+                </a>
+            </nav>
+
+            <div class="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300" @click="goUserProfile">
+                <div v-if="loadingAvatar" class="w-full h-full bg-gray-100 flex items-center justify-center">
+                    <div class="w-4 h-4 border-t-2 border-blue-600 rounded-full animate-spin"></div>
+                </div>
+                <img v-else-if="userInfo.avatar" :src="userInfo.avatar" :alt="userInfo.name" class="w-full h-full object-cover">
+                <div v-else class="w-full h-full avatar-placeholder flex items-center justify-center">
+                    <i class="fas fa-user text-white text-sm"></i>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <h1 class="text-3xl font-bold text-gray-800 mb-8 flex items-center">
+            <i class="fas fa-list-alt text-blue-600 mr-3"></i>
+            我的订单
+        </h1>
+
+        <div class="bg-white rounded-3xl shadow-xl p-6 mb-8">
+            <div class="flex flex-wrap gap-3">
+                <button @click="handleFilterChange('all')" :class="activeFilter === 'all' ? 'filter-btn-active text-white' : 'bg-gray-100 text-gray-700' " class="filter-btn px-5 py-3 rounded-xl transition font-medium">
+                    <i class="fas fa-list mr-2"></i>全部订单
+                </button>
+                <button @click="handleFilterChange('pending')" :class="activeFilter === 'pending' ? 'filter-btn-active text-white' : 'bg-gray-100 text-gray-700' " class="filter-btn px-5 py-3 rounded-xl transition font-medium">
+                    <i class="fas fa-clock mr-2"></i>待接单
+                </button>
+                <button @click="handleFilterChange('ongoing')" :class="activeFilter === 'ongoing' ? 'filter-btn-active text-white' : 'bg-gray-100 text-gray-700' " class="filter-btn px-5 py-3 rounded-xl transition font-medium">
+                    <i class="fas fa-spinner mr-2"></i>进行中
+                </button>
+                <button @click="handleFilterChange('completed')" :class="activeFilter === 'completed' ? 'filter-btn-active text-white' : 'bg-gray-100 text-gray-700' " class="filter-btn px-5 py-3 rounded-xl transition font-medium">
+                    <i class="fas fa-check-circle mr-2"></i>已完成
+                </button>
+                <button @click="handleFilterChange('cancelled')" :class="activeFilter === 'cancelled' ? 'filter-btn-active text-white' : 'bg-gray-100 text-gray-700' " class="filter-btn px-5 py-3 rounded-xl transition font-medium">
+                    <i class="fas fa-times-circle mr-2"></i>已取消
+                </button>
+            </div>
+        </div>
+
+        <div v-if="loadingOrders" class="text-center py-16">
+            <div class="w-12 h-12 border-t-4 border-blue-600 rounded-full animate-spin mx-auto mb-4"></div>
+            <p class="text-gray-600 font-medium">加载订单中...</p>
+        </div>
+
+        <div v-else-if="errorMsg" class="text-center py-16 bg-white rounded-3xl shadow-xl">
+            <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-exclamation-circle text-3xl text-red-500"></i>
+            </div>
+            <p class="text-red-600 font-medium">{{ errorMsg }}</p>
+        </div>
+
+        <div v-else-if="orders.length === 0" class="text-center py-16 bg-white rounded-3xl shadow-xl">
+            <div class="w-20 h-20 bg-gradient-to-br from-gray-100 to-gray-200 rounded-full flex items-center justify-center mx-auto mb-6">
+                <i class="fas fa-file-alt text-5xl text-gray-400"></i>
+            </div>
+            <p class="text-gray-600 font-medium text-lg mb-2">暂无相关订单</p>
+            <p class="text-gray-400 text-sm">当前筛选条件下没有找到订单</p>
+        </div>
+
+        <div v-else class="space-y-6">
+            <div v-for="order in orders" :key="order.id" class="order-card">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-gradient-to-br from-blue-100 to-purple-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-receipt text-blue-600"></i>
+                        </div>
+                        <div>
+                            <span class="font-semibold text-lg">订单 #{{ order.orderId }}</span>
+                            <span :class="getStatusClass(order.status)" class="status-tag ml-3">
+                                {{ getStatusText(order.status) }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="text-gray-500 text-sm flex items-center">
+                        <i class="fas fa-calendar-alt mr-2"></i>
+                        {{ formatDate(order.createTime) }}
+                    </div>
+                </div>
+
+                <div class="space-y-3 mb-4">
+                    <div class="flex items-start p-3 bg-gradient-to-r from-red-50 to-orange-50 rounded-xl">
+                        <i class="fas fa-map-marker-alt text-red-500 mr-3 mt-1"></i>
+                        <div class="flex-1">
+                            <div class="text-xs text-gray-500 mb-1">出发地</div>
+                            <div class="font-medium">{{ order.startAddress }}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-start p-3 bg-gradient-to-r from-green-50 to-teal-50 rounded-xl">
+                        <i class="fas fa-map-marker-alt text-green-500 mr-3 mt-1"></i>
+                        <div class="flex-1">
+                            <div class="text-xs text-gray-500 mb-1">目的地</div>
+                            <div class="font-medium">{{ order.endAddress }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center pt-4 border-t border-gray-100">
+                    <div class="flex items-center gap-6">
+                        <div class="flex items-center text-gray-600">
+                            <i class="fas fa-car mr-2 text-blue-600"></i>
+                            <span class="text-sm">{{ order.carType || '1' }}</span>
+                        </div>
+                        <div v-if="order.status === 3" class="flex items-center">
+                            <i class="fas fa-yen-sign mr-2 text-green-600"></i>
+                            <span class="text-lg font-bold text-green-600">¥{{ order.estimatedPrice.toFixed(2) }}</span>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button v-if="order.status === 0" @click="cancelOrder(order.orderId)"
+                                class="px-4 py-2 bg-gray-200 rounded-xl hover:bg-gray-300 transition text-sm font-medium">
+                            <i class="fas fa-times mr-1"></i>取消订单
+                        </button>
+                        <button
+                                v-if="order.status === 3 && !order.isPaid"
+                                @click="payMoney(order.orderId)"
+                                class="px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl hover:shadow-lg transition text-sm font-medium"
+                        >
+                            <i class="fas fa-credit-card mr-1"></i>待付款
+                        </button>
+                        <button v-if="order.status === 1 || order.status === 2" @click="contactDriver(order.orderId)"
+                                class="px-4 py-2 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-xl hover:shadow-lg transition text-sm font-medium">
+                            <i class="fas fa-phone mr-1"></i>联系司机
+                        </button>
+                        <button
+                                v-if="showReviewButton(order.status)"
+                                @click="openReviewModal(order)"
+                                class="px-4 py-2 bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-xl hover:shadow-lg transition text-sm font-medium"
+                        >
+                            <i class="fas fa-star mr-1"></i>评价
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div
+                class="modal-overlay"
+                :class="{ 'hidden': !showReviewModal }"
+                @click="closeReviewModal"
+        >
+            <div class="modal-content" @click.stop>
+                <h3 class="text-2xl font-bold mb-6 text-gray-800">评价订单 #{{ currentOrder.orderId }}</h3>
+
+                <form @submit.prevent="submitReview">
+                    <div class="mb-6">
+                        <label class="block text-gray-700 font-semibold mb-3">请评分：</label>
+                        <div class="flex items-center">
+                            <i
+                                    v-for="star in 5"
+                                    :key="star"
+                                    class="fa fa-star text-3xl cursor-pointer mr-2"
+                                    :class="{ 'star-active': rating >= star }"
+                                    @click="rating = star"
+                                    @mouseover="hoverRating = star"
+                                    @mouseleave="hoverRating = 0"
+                                    :style="{ color: hoverRating >= star && hoverRating > 0 ? '#F59E0B' : '' }"
+                            ></i>
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <label for="reviewContent" class="block text-gray-700 font-semibold mb-3">评价内容：</label>
+                        <textarea
+                                id="reviewContent"
+                                v-model="reviewContent"
+                                rows="4"
+                                class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-300"
+                                placeholder="请输入您对本次行程的评价..."
+                        ></textarea>
+                    </div>
+
+                    <div class="flex justify-end space-x-3">
+                        <button
+                                type="button"
+                                class="px-6 py-3 border-2 border-gray-300 rounded-xl hover:bg-gray-50 transition font-medium"
+                                @click="closeReviewModal"
+                        >
+                            <i class="fas fa-times mr-2"></i>取消
+                        </button>
+                        <button
+                                type="submit"
+                                class="btn-primary"
+                                :disabled="rating === 0"
+                        >
+                            <i class="fas fa-check mr-2"></i>提交评价
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div v-if="orders.length > 0 && totalPages > 1" class="flex justify-center mt-8 gap-3">
+            <button
+                    @click="handlePageChange(currentPage - 1)"
+                    :disabled="currentPage === 1"
+                    class="px-6 py-3 bg-white border-2 border-gray-200 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed hover:border-blue-500 hover:text-blue-600 transition-all duration-300 font-medium"
+            >
+                <i class="fas fa-chevron-left mr-2"></i>上一页
+            </button>
+            <div class="px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-semibold shadow-lg">
+                第 {{ currentPage }} / {{ totalPages }} 页
+            </div>
+            <button
+                    @click="handlePageChange(currentPage + 1)"
+                    :disabled="currentPage === totalPages"
+                    class="px-6 py-3 bg-white border-2 border-gray-200 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed hover:border-blue-500 hover:text-blue-600 transition-all duration-300 font-medium"
+            >
+                下一页<i class="fas fa-chevron-right ml-2"></i>
+            </button>
+        </div>
+    </main>
+
+    <div v-if="showToast" class="toast">
+        <i class="fas fa-info-circle mr-2"></i>
+        {{ toastMessage }}
+    </div>
+</div>
+
+<script>
+    const { createApp, ref, onMounted } = Vue;
+    axios.defaults.baseURL = 'http://localhost:8080/api';
+
+    createApp({
+        setup() {
+            const userInfo = ref({ name: '用户', avatar: '' });
+            const loadingAvatar = ref(false);
+            const defaultAvatar = ref('./images/default-avatar.png');
+
+            const orders = ref([]);
+            const activeFilter = ref('all');
+            const loadingOrders = ref(false);
+            const errorMsg = ref('');
+            const showToast = ref(false);
+            const toastMessage = ref('');
+            const currentPage = ref(1);
+            const totalPages = ref(0);
+
+            const showReviewModal = ref(false);
+            const currentOrder = ref({});
+            const rating = ref(0);
+            const hoverRating = ref(0);
+            const reviewContent = ref('');
+
+            onMounted(() => {
+                fetchUserAvatar();
+                loadOrders();
+            });
+
+            const showReviewButton = (status) => {
+                return [1, 2, 3].includes(status);
+            };
+
+            const openReviewModal = (order) => {
+                currentOrder.value = order;
+                rating.value = 0;
+                reviewContent.value = '';
+                showReviewModal.value = true;
+            };
+
+            const closeReviewModal = () => {
+                showReviewModal.value = false;
+            };
+
+            const submitReview = async () => {
+                if (rating.value === 0) return;
+
+                try {
+                    const reviewData = {
+                        orderId: currentOrder.value.orderId,
+                        rating: rating.value,
+                        content: reviewContent.value
+                    };
+
+                    const response = await axios.post('/review', reviewData);
+
+                    if (response.data.success) {
+                        showToastMessage('评价提交成功，感谢您的反馈！');
+                        closeReviewModal();
+                        loadOrders();
+                    } else {
+                        showToastMessage('评价提交失败：' + (response.data.msg || '系统异常'));
+                    }
+                } catch (err) {
+                    console.error('提交评价错误：', err);
+                    const errorMsg = err.response?.data?.msg || '服务器异常，请稍后重试';
+                    showToastMessage('评价提交失败：' + errorMsg);
+                }
+            };
+
+            const cancelOrder = async (orderId) => {
+                if (!confirm('确定要取消该订单吗？')) {
+                    return;
+                }
+
+                try {
+                    const response = await axios.post('/order/cancel', {
+                        orderId: orderId,
+                    });
+
+                    if (response.data.success) {
+                        showToastMessage('订单已取消');
+                        loadOrders();
+                    } else {
+                        showToastMessage('取消失败：' + (response.data.msg || '系统异常'));
+                    }
+                } catch (err) {
+                    console.error('取消订单错误：', err);
+                    const errorMsg = err.response?.data?.msg || '服务器异常，请稍后重试';
+                    showToastMessage('取消失败：' + errorMsg);
+                }
+            };
+
+            const contactDriver = (orderId) => {
+                alert('有缘再见！');
+            };
+
+            const fetchUserAvatar = async () => {
+                loadingAvatar.value = true;
+                try {
+                    const avatar = localStorage.getItem('avatar');
+                    userInfo.value.avatar = avatar || defaultAvatar.value;
+                } catch (err) {
+                    console.error('获取头像失败:', err);
+                    userInfo.value.avatar = defaultAvatar.value;
+                } finally {
+                    loadingAvatar.value = false;
+                }
+            };
+            const goUserProfile = () => {
+                window.location.href = 'user-profile.html';
+            };
+
+            const statusFilterMap = {
+                'all': null,
+                'pending': 0,
+                'ongoing': 1,
+                'completed': 3,
+                'cancelled': 4
+            };
+
+
+
+            const loadOrders = async () => {
+                loadingOrders.value = true;
+                errorMsg.value = '';
+                try {
+                    const res = await axios.post('/order/getCustomer', {
+                        userId: localStorage.getItem('userId'),
+                    });
+                    const customerId = res.data;
+                    if (!customerId) {
+                        errorMsg.value = '未获取到用户信息，请重新登录';
+                        return;
+                    }
+
+                    const status = statusFilterMap[activeFilter.value];
+                    const response = await axios.get('/order/customer', {
+                        params: {
+                            customerId: parseInt(customerId),
+                            status: status,
+                            page: currentPage.value,
+                            size: 10
+                        }
+                    });
+
+                    orders.value = response.data.records || [];
+                    totalPages.value = response.data.totalPages || 0;
+
+                    for (const order of orders.value) {
+                        const payStatusRes = await axios.get('/wallet/transaction/check', {
+                            params: { orderId: order.orderId }
+                        });
+                        order.isPaid = payStatusRes.data.exists;
+                    }
+                } catch (err) {
+                    errorMsg.value = '加载订单失败：' + (err.response?.data?.msg || '服务器异常');
+                    console.error('加载订单错误：', err);
+                } finally {
+                    loadingOrders.value = false;
+                }
+            };
+
+            const payMoney = async (orderId) => {
+                try {
+                    if (!confirm("确认使用钱包支付该订单？")) {
+                        return;
+                    }
+                    const payResult = await axios.post("/wallet/pay", {
+                        orderId: orderId,
+                    });
+
+                    if (payResult.data.success) {
+                        showToastMessage("支付成功");
+                        const paidOrder = orders.value.find(order => order.orderId === orderId);
+                        if (paidOrder) {
+                            paidOrder.isPaid = true;
+                        }
+                        loadOrders();
+                    } else {
+                        showToastMessage('支付失败：' + (payResult.data.message || '未知错误'));
+                    }
+                } catch (err) {
+                    console.error('支付失败:', err);
+                    showToastMessage('支付过程出错，请重试');
+                }
+            };
+
+            const handleFilterChange = (filter) => {
+                activeFilter.value = filter;
+                currentPage.value = 1;
+                loadOrders();
+            };
+
+            const handlePageChange = (page) => {
+                if (page < 1 || page > totalPages.value) return;
+                currentPage.value = page;
+                loadOrders();
+            };
+
+            const formatDate = (dateString) => {
+                if (!dateString) return '';
+                return new Date(dateString).toLocaleString('zh-CN', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            };
+
+            const getStatusText = (status) => {
+                const statusMap = {
+                    0: '待接单',
+                    1: '已接单',
+                    2: '行程中',
+                    3: '已完成',
+                    4: '已取消',
+                    6: '预约单'
+                };
+                return status === 1 || status === 2 ? '进行中' : statusMap[status] || '未知状态';
+            };
+
+            const getStatusClass = (status) => {
+                const classMap = {
+                    0: 'bg-yellow-100 text-yellow-800',
+                    1: 'bg-blue-100 text-blue-800',
+                    2: 'bg-blue-100 text-blue-800',
+                    3: 'bg-green-100 text-green-800',
+                    4: 'bg-gray-100 text-gray-800',
+                    6: 'bg-purple-100 text-purple-800'
+                };
+                return `status-tag ${classMap[status] || 'bg-gray-100 text-gray-800'}`;
+            };
+
+            const showToastMessage = (message) => {
+                toastMessage.value = message;
+                showToast.value = true;
+                setTimeout(() => {
+                    showToast.value = false;
+                }, 2000);
+            };
+
+            return {
+                userInfo,
+                loadingAvatar,
+                goUserProfile,
+                orders,
+                activeFilter,
+                loadingOrders,
+                errorMsg,
+                showToast,
+                toastMessage,
+                currentPage,
+                totalPages,
+                handleFilterChange,
+                handlePageChange,
+                formatDate,
+                getStatusText,
+                getStatusClass,
+                cancelOrder,
+                payMoney,
+                contactDriver,
+                fetchUserAvatar,
+                statusFilterMap,
+                showReviewButton,
+                showReviewModal,
+                currentOrder,
+                rating,
+                hoverRating,
+                reviewContent,
+                openReviewModal,
+                closeReviewModal,
+                submitReview
+            };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>

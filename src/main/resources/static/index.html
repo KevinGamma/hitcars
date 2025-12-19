@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>乌拉打车-首页</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .floating-animation {
+            animation: float 6s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        .glow-effect {
+            box-shadow: 0 0 30px rgba(102, 126, 234, 0.3);
+        }
+        .彩蛋触发区域 {
+            cursor: default;
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen flex flex-col items-center justify-center relative overflow-hidden">
+<div class="absolute inset-0 overflow-hidden">
+    <div class="absolute -top-40 -right-40 w-80 h-80 bg-white opacity-10 rounded-full floating-animation"></div>
+    <div class="absolute -bottom-40 -left-40 w-96 h-96 bg-white opacity-5 rounded-full floating-animation" style="animation-delay: -3s;"></div>
+    <div class="absolute top-1/4 left-1/4 w-32 h-32 bg-white opacity-10 rounded-full floating-animation" style="animation-delay: -1s;"></div>
+</div>
+
+<div class="text-center mb-12 z-10 relative">
+    <div class="mb-8">
+        <h1 class="text-6xl md:text-7xl font-bold text-white mb-4 tracking-tight 彩蛋触发区域" onclick="window.location.href='introduction.html'">
+            乌拉打车
+        </h1>
+        <div class="w-24 h-1 bg-white mx-auto mb-6 rounded-full"></div>
+        <p class="text-white/90 text-xl md:text-2xl font-medium">便捷、安全、高效的出行选择</p>
+    </div>
+
+    <button
+            onclick="window.location.href='login.html'"
+            class="bg-white text-indigo-600 text-xl font-bold px-12 py-4 rounded-full shadow-2xl transition-all duration-300 transform hover:scale-105 hover:shadow-3xl glow-effect hover:bg-gray-50 active:scale-95"
+    >
+            <span class="flex items-center justify-center gap-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                </svg>
+                进入系统
+            </span>
+    </button>
+</div>
+
+<div class="absolute bottom-6 left-0 right-0 text-white/70 text-sm text-center z-10">
+    <div class="bg-white/10 backdrop-blur-sm rounded-full px-6 py-2 mx-auto inline-block">
+        <a href="admin-login.html">@2025暑期_网约车运营系统 · 张钧虹 202300300363</a>
+    </div>
+</div>
+</body>
+</html>

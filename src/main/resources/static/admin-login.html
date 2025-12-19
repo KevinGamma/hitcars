@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>乌拉打车-管理员系统-控制台</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/axios/1.6.7/axios.min.js"></script>
+    <script src="https://unpkg.com/chart.js@4.4.8/dist/chart.umd.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        'primary-dark': '#2563eb',
+                        secondary: '#8b5cf6',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        passenger: '#3b82f6',
+                        driver: '#10b981',
+                    },
+                }
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .sidebar-item {
+                @apply flex items-center px-4 py-3.5 text-gray-300 hover:bg-primary/10 hover:text-white transition-all duration-300 cursor-pointer rounded-lg mx-2 my-1;
+            }
+            .sidebar-item.active {
+                @apply bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg;
+            }
+            .btn {
+                @apply px-5 py-2.5 rounded-xl font-medium transition-all duration-300 transform hover:scale-105 active:scale-95;
+            }
+            .btn-primary {
+                @apply bg-gradient-to-r from-primary to-primary-dark text-white hover:shadow-lg;
+            }
+            .btn-secondary {
+                @apply bg-gray-200 text-gray-800 hover:bg-gray-300 hover:shadow-md;
+            }
+            .card {
+                @apply bg-white rounded-2xl shadow-lg p-6 transition-all duration-300 hover:shadow-xl border border-gray-100;
+            }
+            .chart-card {
+                @apply card h-[400px] flex flex-col;
+            }
+            .chart-header {
+                @apply flex items-center justify-between mb-4;
+            }
+            .chart-title {
+                @apply text-xl font-semibold text-gray-800;
+            }
+            .chart-desc {
+                @apply text-sm text-gray-500 mt-1;
+            }
+            .form-input {
+                @apply w-full px-4 py-2.5 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition-all duration-300 hover:border-gray-300;
+            }
+            .toast {
+                @apply fixed bottom-6 right-6 px-6 py-4 rounded-xl shadow-2xl z-50 transition-all duration-300 transform translate-y-0 opacity-100;
+            }
+            .toast-success {
+                @apply bg-gradient-to-r from-success to-emerald-500 text-white;
+            }
+            .toast-error {
+                @apply bg-gradient-to-r from-danger to-rose-500 text-white;
+            }
+            .sidebar-container {
+                @apply flex flex-col h-full;
+            }
+            .sidebar-content {
+                @apply flex-1 overflow-y-auto;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen flex overflow-hidden">
+<div id="app" class="flex h-screen w-full">
+    <aside v-if="sidebarOpen" class="bg-gradient-to-b from-gray-800 to-gray-900 text-white w-64 flex-shrink-0 hidden md:flex flex-col shadow-2xl">
+        <div class="p-6 border-b border-gray-700/50">
+            <div class="flex items-center">
+                <div class="w-12 h-12 bg-gradient-to-br from-primary to-secondary rounded-xl flex items-center justify-center text-white font-bold mr-3 shadow-lg">乌</div>
+                <h1 class="text-xl font-bold">乌拉打车管理系统</h1>
+            </div>
+        </div>
+
+        <nav class="mt-5 flex-1 overflow-y-auto px-2">
+            <div class="sidebar-item active" @click="navigateTo('admin-home.html')">
+                <i class="fas fa-tachometer-alt mr-3 text-lg"></i>
+                <span>控制台</span>
+            </div>
+            <div class="sidebar-item" @click="navigateTo('admin-customer.html')">
+                <i class="fas fa-users mr-3 text-lg"></i>
+                <span>乘客管理</span>
+            </div>
+            <div class="sidebar-item" @click="navigateTo('admin-driver.html')">
+                <i class="fas fa-user-tie mr-3 text-lg"></i>
+                <span>司机管理</span>
+            </div>
+            <div class="sidebar-item" @click="navigateTo('admin-vehicle.html')">
+                <i class="fas fa-car mr-3 text-lg"></i>
+                <span>车辆管理</span>
+            </div>
+            <div class="sidebar-item" @click="navigateTo('admin-orders.html')">
+                <i class="fas fa-list-alt mr-3 text-lg"></i>
+                <span>订单管理</span>
+            </div>
+        </nav>
+
+        <div class="p-4 border-t border-gray-700/50 mt-auto">
+            <div class="sidebar-item justify-between hover:bg-danger/20" @click="logout">
+                <div class="flex items-center">
+                    <i class="fas fa-sign-out-alt mr-3 text-lg"></i>
+                    <span>退出登录</span>
+                </div>
+                <i class="fas fa-chevron-right text-xs"></i>
+            </div>
+        </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <header class="bg-white/80 backdrop-blur-md shadow-sm py-4 px-6 flex justify-between items-center border-b border-gray-200">
+            <button class="block text-gray-600 hover:text-primary transition-colors" @click="sidebarOpen = !sidebarOpen">
+                <i class="fas fa-bars text-xl"></i>
+            </button>
+            <h2 class="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">控制台</h2>
+            <div class="flex items-center">
+                <div class="flex items-center bg-gray-100 rounded-xl px-4 py-2 hover:bg-gray-200 transition-colors">
+                    <div class="w-10 h-10 bg-gradient-to-br from-primary to-secondary rounded-xl flex items-center justify-center text-white mr-3 shadow-md">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <span class="text-gray-700 font-medium">管理员</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto p-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                <div class="card flex items-center hover:scale-105 cursor-pointer">
+                    <div class="w-16 h-16 bg-gradient-to-br from-blue-400 to-blue-600 rounded-2xl flex items-center justify-center text-white mr-4 shadow-lg">
+                        <i class="fas fa-users text-2xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-500 text-sm font-medium">总乘客数</p>
+                        <p class="text-3xl font-bold text-gray-800">{{ stats.totalCustomers }}</p>
+                    </div>
+                </div>
+                <div class="card flex items-center hover:scale-105 cursor-pointer">
+                    <div class="w-16 h-16 bg-gradient-to-br from-green-400 to-green-600 rounded-2xl flex items-center justify-center text-white mr-4 shadow-lg">
+                        <i class="fas fa-user-tie text-2xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-500 text-sm font-medium">总司机数</p>
+                        <p class="text-3xl font-bold text-gray-800">{{ stats.totalDrivers }}</p>
+                    </div>
+                </div>
+                <div class="card flex items-center hover:scale-105 cursor-pointer">
+                    <div class="w-16 h-16 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-2xl flex items-center justify-center text-white mr-4 shadow-lg">
+                        <i class="fas fa-car text-2xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-500 text-sm font-medium">总车辆数</p>
+                        <p class="text-3xl font-bold text-gray-800">{{ stats.totalVehicles }}</p>
+                    </div>
+                </div>
+                <div class="card flex items-center hover:scale-105 cursor-pointer">
+                    <div class="w-16 h-16 bg-gradient-to-br from-purple-400 to-purple-600 rounded-2xl flex items-center justify-center text-white mr-4 shadow-lg">
+                        <i class="fas fa-list-alt text-2xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-500 text-sm font-medium">总订单数</p>
+                        <p class="text-3xl font-bold text-gray-800">{{ stats.totalOrders }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <div class="chart-card">
+                    <div class="flex items-center justify-between mb-4 pb-4 border-b border-gray-200">
+                        <div>
+                            <div class="text-xl font-bold text-gray-800">用户类型占比</div>
+                            <div class="text-sm text-gray-500 mt-1">乘客与司机占总用户的比例分布</div>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <div class="flex items-center">
+                                <span class="w-4 h-4 rounded-full bg-passenger mr-2 shadow-sm"></span>
+                                <span class="text-sm text-gray-600 font-medium">乘客</span>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="w-4 h-4 rounded-full bg-driver mr-2 shadow-sm"></span>
+                                <span class="text-sm text-gray-600 font-medium">司机</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex-1 relative">
+                        <canvas id="userTypePieChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="flex items-center justify-between mb-4 pb-4 border-b border-gray-200">
+                        <div>
+                            <div class="text-xl font-bold text-gray-800">平均数据统计</div>
+                            <div class="text-sm text-gray-500 mt-1">乘客平均订单数 & 司机平均车辆数</div>
+                        </div>
+                    </div>
+                    <div class="flex-1 relative">
+                        <canvas id="averageBarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div v-if="showToast" :class="['toast', toastType === 'success' ? 'toast-success' : 'toast-error']">
+        <i :class="toastType === 'success' ? 'fas fa-check-circle mr-3 text-xl' : 'fas fa-times-circle mr-3 text-xl'"></i>
+        <span class="font-medium">{{ toastMessage }}</span>
+    </div>
+</div>
+
+<script>
+    const { createApp, ref, onMounted, nextTick } = Vue;
+
+    axios.defaults.baseURL = 'http://localhost:8080/api';
+
+    createApp({
+        data() {
+            return {
+                sidebarOpen: true,
+                searchQuery: '',
+                stats: {
+                    totalCustomers: 0,
+                    totalDrivers: 0,
+                    totalVehicles: 0,
+                    totalOrders: 0
+                },
+                showToast: false,
+                toastMessage: '',
+                toastType: 'success',
+                chartInstances: {}
+            };
+        },
+        mounted() {
+            const savedSearch = localStorage.getItem('searchQuery');
+            if (savedSearch) {
+                this.searchQuery = savedSearch;
+            }
+            this.loadDashboardData();
+        },
+        methods: {
+            async loadDashboardData() {
+                try {
+                    const response = await axios.get('/dashboard/statistics');
+                    this.stats = response.data;
+                    await nextTick();
+                    this.initCharts();
+                } catch (error) {
+                    console.error('获取统计数据失败:', error);
+                    this.showToastMessage('获取统计数据失败', 'error');
+                }
+            },
+            initCharts() {
+                Object.values(this.chartInstances).forEach(chart => {
+                    chart.destroy();
+                });
+
+                const { totalCustomers, totalDrivers, totalVehicles, totalOrders } = this.stats;
+                const avgOrdersPerCustomer = totalCustomers > 0
+                    ? (totalOrders / totalCustomers).toFixed(2)
+                    : 0;
+                const avgVehiclesPerDriver = totalDrivers > 0
+                    ? (totalVehicles / totalDrivers).toFixed(2)
+                    : 0;
+                const totalUsers = totalCustomers + totalDrivers;
+                const passengerRatio = totalUsers > 0
+                    ? ((totalCustomers / totalUsers) * 100).toFixed(1)
+                    : 0;
+                const driverRatio = totalUsers > 0
+                    ? ((totalDrivers / totalUsers) * 100).toFixed(1)
+                    : 0;
+
+                const pieCtx = document.getElementById('userTypePieChart').getContext('2d');
+                this.chartInstances.pieChart = new Chart(pieCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['乘客', '司机'],
+                        datasets: [{
+                            label: '用户占比',
+                            data: [totalCustomers, totalDrivers],
+                            backgroundColor: [
+                                '#3b82f6',
+                                '#10b981'
+                            ],
+                            borderColor: '#ffffff',
+                            borderWidth: 4,
+                            hoverOffset: 12
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '60%',
+                        plugins: {
+                            legend: {
+                                display: false,
+                            },
+                            tooltip: {
+                                backgroundColor: 'rgba(17, 24, 39, 0.8)',
+                                titleFont: { size: 14, weight: 'bold' },
+                                bodyFont: { size: 13 },
+                                padding: 12,
+                                cornerRadius: 8,
+                                callbacks: {
+                                    label: function(context) {
+                                        const label = context.label || '';
+                                        const value = context.raw || 0;
+                                        const ratio = label === '乘客' ? passengerRatio : driverRatio;
+                                        return `${label}: ${value}人 (${ratio}%)`;
+                                    }
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: `总用户\n${totalUsers}人`,
+                                position: 'bottom',
+                                align: 'center',
+                                color: '#4b5563',
+                                font: {
+                                    size: 16,
+                                    weight: 'bold'
+                                },
+                                padding: {
+                                    top: -120
+                                }
+                            }
+                        },
+                        animation: {
+                            animateScale: true,
+                            animateRotate: true,
+                            duration: 1500,
+                            easing: 'easeOutQuart'
+                        }
+                    }
+                });
+
+                const barCtx = document.getElementById('averageBarChart').getContext('2d');
+                this.chartInstances.barChart = new Chart(barCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['乘客平均订单数', '司机平均车辆数'],
+                        datasets: [{
+                            label: '平均数量',
+                            data: [avgOrdersPerCustomer, avgVehiclesPerDriver],
+                            backgroundColor: [
+                                '#3b82f6',
+                                '#10b981'
+                            ],
+                            borderRadius: 8,
+                            borderWidth: 0,
+                            barPercentage: 0.5,
+                            categoryPercentage: 0.6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    color: 'rgba(229, 231, 235, 0.5)',
+                                    drawBorder: false
+                                },
+                                ticks: {
+                                    color: '#6b7280',
+                                    font: { size: 12 },
+                                    callback: function(value) {
+                                        return value.toFixed(2);
+                                    }
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    display: false
+                                },
+                                ticks: {
+                                    color: '#374151',
+                                    font: { size: 14, weight: '500' }
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                backgroundColor: 'rgba(17, 24, 39, 0.8)',
+                                titleFont: { size: 14, weight: 'bold' },
+                                bodyFont: { size: 13 },
+                                padding: 12,
+                                cornerRadius: 8,
+                                callbacks: {
+                                    label: function(context) {
+                                        const label = context.dataset.label || '';
+                                        const value = context.raw || 0;
+                                        return `${label}: ${value}`;
+                                    }
+                                }
+                            }
+                        },
+                        animation: {
+                            duration: 1200,
+                            easing: 'easeOutQuart',
+                            onComplete: function() {
+                                const chartInstance = this;
+                                const ctx = chartInstance.ctx;
+                                ctx.font = Chart.helpers.toFont(14, 'bold', 'sans-serif');
+                                ctx.textAlign = 'center';
+                                ctx.textBaseline = 'bottom';
+                                ctx.fillStyle = '#1f2937';
+
+                                this.data.datasets.forEach(function(dataset, i) {
+                                    const meta = chartInstance.getDatasetMeta(i);
+                                    meta.data.forEach(function(bar, index) {
+                                        const data = dataset.data[index];
+                                        ctx.fillText(data, bar.x, bar.y - 8);
+                                    });
+                                });
+                            }
+                        }
+                    }
+                });
+            },
+            navigateTo(page) {
+                localStorage.setItem('searchQuery', this.searchQuery);
+                window.location.href = page;
+            },
+            handleSearch() {
+                localStorage.setItem('searchQuery', this.searchQuery);
+                if (this.searchQuery) {
+                    this.navigateTo('admin-customer.html');
+                }
+            },
+            showToastMessage(message, type = 'success') {
+                this.toastMessage = message;
+                this.toastType = type;
+                this.showToast = true;
+                setTimeout(() => {
+                    this.showToast = false;
+                }, 3000);
+            },
+            logout() {
+                if (confirm('确定要退出登录吗？')) {
+                    window.location.href = 'admin-login.html';
+                }
+            }
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>

@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>乌拉打车-管理员系统-乘客管理</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/axios/1.6.7/axios.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        'primary-dark': '#2563eb',
+                        secondary: '#8b5cf6',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                    },
+                }
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .sidebar-item {
+                @apply flex items-center px-4 py-3.5 text-gray-300 hover:bg-primary/10 hover:text-white transition-all duration-300 cursor-pointer rounded-lg mx-2 my-1;
+            }
+            .sidebar-item.active {
+                @apply bg-gradient-to-r from-primary to-primary-dark text-white shadow-lg;
+            }
+            .btn {
+                @apply px-5 py-2.5 rounded-xl font-medium transition-all duration-300 transform hover:scale-105 active:scale-95;
+            }
+            .btn-primary {
+                @apply bg-gradient-to-r from-primary to-primary-dark text-white hover:shadow-lg;
+            }
+            .btn-secondary {
+                @apply bg-gray-200 text-gray-800 hover:bg-gray-300 hover:shadow-md;
+            }
+            .btn-danger {
+                @apply bg-gradient-to-r from-danger to-rose-500 text-white hover:shadow-lg;
+            }
+            .card {
+                @apply bg-white rounded-2xl shadow-lg p-6 transition-all duration-300 hover:shadow-xl border border-gray-100;
+            }
+            .form-input {
+                @apply w-full px-4 py-2.5 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition-all duration-300 hover:border-gray-300;
+            }
+            .toast {
+                @apply fixed bottom-6 right-6 px-6 py-4 rounded-xl shadow-2xl z-50 transition-all duration-300 transform translate-y-0 opacity-100;
+            }
+            .toast-success {
+                @apply bg-gradient-to-r from-success to-emerald-500 text-white;
+            }
+            .toast-error {
+                @apply bg-gradient-to-r from-danger to-rose-500 text-white;
+            }
+            .modal-backdrop {
+                @apply fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-opacity duration-300;
+            }
+            .modal-content {
+                @apply bg-white rounded-2xl w-full max-w-md p-6 transform transition-all duration-300 shadow-2xl;
+            }
+            .modal-header {
+                @apply flex justify-between items-center mb-6 pb-4 border-b-2 border-gray-100;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen flex overflow-hidden">
+<div id="app" class="flex h-screen w-full">
+    <aside v-if="sidebarOpen" class="bg-gradient-to-b from-gray-800 to-gray-900 text-white w-64 flex-shrink-0 hidden md:flex flex-col shadow-2xl">
+        <div class="p-6 border-b border-gray-700/50">
+            <div class="flex items-center">
+                <div class="w-12 h-12 bg-gradient-to-br from-primary to-secondary rounded-xl flex items-center justify-center text-white font-bold mr-3 shadow-lg">乌</div>
+                <h1 class="text-xl font-bold">乌拉打车管理系统</h1>
+            </div>
+        </div>
+
+        <nav class="mt-5 flex-1 overflow-y-auto px-2">
+            <div class="sidebar-item" @click="navigateTo('admin-home.html')">
+                <i class="fas fa-tachometer-alt mr-3 text-lg"></i>
+                <span>控制台</span>
+            </div>
+            <div class="sidebar-item active" @click="navigateTo('admin-customer.html')">
+                <i class="fas fa-users mr-3 text-lg"></i>
+                <span>乘客管理</span>
+            </div>
+            <div class="sidebar-item" @click="navigateTo('admin-driver.html')">
+                <i class="fas fa-user-tie mr-3 text-lg"></i>
+                <span>司机管理</span>
+            </div>
+            <div class="sidebar-item" @click="navigateTo('admin-vehicle.html')">
+                <i class="fas fa-car mr-3 text-lg"></i>
+                <span>车辆管理</span>
+            </div>
+            <div class="sidebar-item" @click="navigateTo('admin-orders.html')">
+                <i class="fas fa-list-alt mr-3 text-lg"></i>
+                <span>订单管理</span>
+            </div>
+        </nav>
+
+        <div class="p-4 border-t border-gray-700/50 mt-auto">
+            <div class="sidebar-item justify-between hover:bg-danger/20" @click="logout">
+                <div class="flex items-center">
+                    <i class="fas fa-sign-out-alt mr-3 text-lg"></i>
+                    <span>退出登录</span>
+                </div>
+                <i class="fas fa-chevron-right text-xs"></i>
+            </div>
+        </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <header class="bg-white/80 backdrop-blur-md shadow-sm py-4 px-6 flex justify-between items-center border-b border-gray-200">
+            <button class="block text-gray-600 hover:text-primary transition-colors" @click="sidebarOpen = !sidebarOpen">
+                <i class="fas fa-bars text-xl"></i>
+            </button>
+            <h2 class="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">乘客管理</h2>
+            <div class="flex items-center">
+                <div class="relative mr-4">
+                    <input type="text" v-model="searchQuery" @input="handleSearch"
+                           class="pl-12 pr-4 py-2.5 rounded-xl border-2 border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all duration-300 hover:border-gray-300"
+                           placeholder="搜索...">
+                    <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                </div>
+                <div class="flex items-center bg-gray-100 rounded-xl px-4 py-2 hover:bg-gray-200 transition-colors">
+                    <div class="w-10 h-10 bg-gradient-to-br from-primary to-secondary rounded-xl flex items-center justify-center text-white mr-3 shadow-md">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <span class="text-gray-700 font-medium">管理员</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto p-6">
+            <div class="card mb-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-gray-800">乘客列表</h3>
+                    <button class="btn btn-primary" @click="openAddCustomerModal">
+                        <i class="fas fa-plus mr-2"></i>添加乘客
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-gray-200">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gradient-to-r from-gray-50 to-gray-100">
+                        <tr>
+                            <th class="px-6 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">用户ID</th>
+                            <th class="px-6 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">姓名</th>
+                            <th class="px-6 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">手机号</th>
+                            <th class="px-6 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">
+                                <div class="flex items-center">
+                                    密码
+                                    <span class="relative ml-2 group">
+                                        <i class="fas fa-question-circle text-gray-400 cursor-help text-xs"></i>
+                                        <span class="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 w-64 bg-primary/90 text-white text-xs rounded-lg py-2 px-3 opacity-0 invisible transition-all duration-200 pointer-events-none whitespace-normal z-10 group-hover:opacity-100 group-hover:visible shadow-lg">
+                                            管理员端也没有权限查看真实密码,只能查看加密密码
+                                        </span>
+                                    </span>
+                                </div>
+                            </th>
+                            <th class="px-6 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                        <tr v-for="user in filteredCustomers" :key="user.userId" class="hover:bg-gray-50 transition-colors">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ user.userId }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{{ user.name }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ user.phone }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-mono">{{ user.password }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                <button class="text-primary hover:text-primary-dark mr-4 font-semibold transition-colors" @click="openEditCustomerModal(user)">
+                                    <i class="fas fa-edit mr-1"></i>编辑
+                                </button>
+                                <button class="text-danger hover:text-rose-600 font-semibold transition-colors"
+                                        @click="confirmDelete(user.customerId, user.name)">
+                                    <i class="fas fa-trash mr-1"></i>删除
+                                </button>
+                            </td>
+                        </tr>
+                        <tr v-if="filteredCustomers.length === 0">
+                            <td colspan="5" class="px-6 py-16 text-center text-gray-500">
+                                <i class="fas fa-search text-4xl mb-3 block text-gray-300"></i>
+                                <p class="text-lg font-medium">没有找到匹配的乘客</p>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-6 flex justify-between items-center">
+                    <p class="text-sm text-gray-600 font-medium">
+                        显示 <span class="text-primary font-bold">{{ filteredCustomers.length }}</span> 条，共 <span class="text-primary font-bold">{{ totalCustomers }}</span> 条
+                    </p>
+                    <div class="flex space-x-3">
+                        <button
+                                class="btn btn-secondary"
+                                :disabled="currentPage === 1"
+                                @click="handlePageChange(currentPage - 1)"
+                        >
+                            <i class="fas fa-chevron-left mr-2"></i>上一页
+                        </button>
+                        <button
+                                class="btn btn-secondary"
+                                :disabled="currentPage * pageSize >= totalCustomers"
+                                @click="handlePageChange(currentPage + 1)"
+                        >
+                            下一页<i class="fas fa-chevron-right ml-2"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div v-if="showCustomerModal" class="modal-backdrop">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="text-2xl font-bold text-gray-800">{{ customerModalType === 'add' ? '添加乘客' : '编辑乘客' }}</h3>
+                <button @click="handleModalClose" class="text-gray-400 hover:text-gray-600 transition-colors p-2 hover:bg-gray-100 rounded-lg">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+
+            <form class="space-y-4">
+                <div>
+                    <label class="block text-gray-700 text-sm font-semibold mb-2">姓名</label>
+                    <input type="text" v-model="formData.name" class="form-input" placeholder="请输入姓名">
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-semibold mb-2">手机号</label>
+                    <input type="text" v-model="formData.phone" class="form-input" placeholder="请输入手机号">
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-semibold mb-2">身份证号</label>
+                    <input type="text" v-model="formData.cardId" class="form-input" placeholder="请输入身份证号">
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-semibold mb-2">家庭地址</label>
+                    <input type="text" v-model="formData.homeAddress" class="form-input" placeholder="请输入家庭地址">
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-semibold mb-2">公司/学校地址</label>
+                    <input type="text" v-model="formData.companySchoolAddress" class="form-input" placeholder="请输入公司/学校地址">
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-semibold mb-2">银行卡号</label>
+                    <input type="text" v-model="formData.bankId" class="form-input" placeholder="请输入银行卡号">
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-semibold mb-2">密码</label>
+                    <input type="password" v-model="formData.password" class="form-input" placeholder="请输入密码" :required="customerModalType === 'add'">
+                    <p class="text-xs text-gray-500 mt-2" v-if="customerModalType === 'edit'">不修改密码请留空</p>
+                </div>
+                <div v-if="customerModalType === 'edit'">
+                    <label class="block text-gray-700 text-sm font-semibold mb-2">状态</label>
+                    <select v-model="formData.status" class="form-input">
+                        <option value="1">正常</option>
+                        <option value="0">禁用</option>
+                    </select>
+                </div>
+                <div class="flex space-x-3 mt-6 pt-4 border-t-2 border-gray-100">
+                    <button type="button" @click="handleModalClose" class="flex-1 btn btn-secondary">取消编辑</button>
+                    <button type="button" @click="saveCustomer" class="flex-1 btn btn-primary">保存修改</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div v-if="showConfirmLeaveModal" class="modal-backdrop">
+        <div class="modal-content max-w-sm">
+            <h3 class="text-xl font-bold mb-4 text-gray-800">确认离开？</h3>
+            <p class="text-gray-600 mb-6 leading-relaxed">您的修改尚未保存，确定要离开吗？</p>
+            <div class="flex space-x-3">
+                <button type="button" @click="showConfirmLeaveModal = false" class="flex-1 btn btn-secondary">继续编辑</button>
+                <button type="button" @click="confirmLeave" class="flex-1 btn btn-danger">放弃修改</button>
+            </div>
+        </div>
+    </div>
+
+    <div v-if="showDeleteModal" class="modal-backdrop">
+        <div class="modal-content max-w-sm">
+            <h3 class="text-xl font-bold mb-4 text-gray-800">确认删除</h3>
+            <p class="text-gray-600 mb-6 leading-relaxed">您确定要删除 <span class="font-bold text-danger">{{ deleteCustomerName }}</span> 吗？此操作不可撤销。</p>
+            <div class="flex space-x-3">
+                <button
+                        type="button"
+                        @click="showDeleteModal = false"
+                        class="flex-1 btn btn-secondary"
+                >
+                    取消
+                </button>
+                <button
+                        type="button"
+                        @click="confirmDeleteAction"
+                        class="flex-1 btn btn-danger"
+                >
+                    确认删除
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div v-if="showToast" :class="['toast', toastType === 'success' ? 'toast-success' : 'toast-error']">
+        <i :class="toastType === 'success' ? 'fas fa-check-circle mr-3 text-xl' : 'fas fa-times-circle mr-3 text-xl'"></i>
+        <span class="font-medium">{{ toastMessage }}</span>
+    </div>
+</div>
+
+<script>
+    const { createApp, ref, onMounted, computed, reactive, toRefs } = Vue;
+
+    axios.defaults.baseURL = 'http://localhost:8080/api';
+
+    createApp({
+        setup() {
+            const state = reactive({
+                sidebarOpen: true,
+                searchQuery: '',
+                currentPage: 1,
+                pageSize: 10,
+                totalCustomers: 0,
+                customers: [],
+
+                showCustomerModal: false,
+                showDeleteModal: false,
+                showConfirmLeaveModal: false,
+                customerModalType: 'add',
+
+                formData: {},
+                originalFormData: {},
+
+                deleteItemType: '',
+                deleteItemId: '',
+                deleteItemName: '',
+
+                showToast: false,
+                toastMessage: '',
+                toastType: 'success',
+                deleteCustomerId: null,
+                deleteCustomerName: ''
+            });
+
+            onMounted(() => {
+                const savedSearch = localStorage.getItem('searchQuery');
+                if (savedSearch) {
+                    state.searchQuery = savedSearch;
+                }
+                loadCustomers();
+            });
+
+            const loadCustomers = async () => {
+                try {
+                    const params = {
+                        page: state.currentPage - 1,
+                        size: state.pageSize,
+                        keyword: state.searchQuery || undefined
+                    };
+
+                    const response = await axios.get('/admin/customers', { params });
+
+                    if (response.data && response.data.content) {
+                        state.customers = response.data.content;
+                        state.totalCustomers = response.data.totalElements || 0;
+                    } else {
+                        state.customers = [];
+                        state.totalCustomers = 0;
+                    }
+                } catch (error) {
+                    console.error('获取乘客数据失败:', error);
+                    showToastMessage('获取乘客数据失败', 'error');
+                    state.customers = [];
+                    state.totalCustomers = 0;
+                }
+            };
+
+            const navigateTo = (page) => {
+                localStorage.setItem('searchQuery', state.searchQuery);
+                window.location.href = page;
+            };
+
+            const handleSearch = () => {
+                state.currentPage = 1;
+                loadCustomers();
+                localStorage.setItem('searchQuery', state.searchQuery);
+            };
+
+            const handlePageChange = (page) => {
+                state.currentPage = page;
+                loadCustomers();
+            };
+
+            const filteredCustomers = computed(() => {
+                if (!state.searchQuery) return state.customers;
+                const query = state.searchQuery.toLowerCase();
+                return state.customers.filter(c =>
+                    c.name.toLowerCase().includes(query) ||
+                    c.phone.includes(query) ||
+                    c.customerId.toString().includes(query) ||
+                    (c.homeAddress && c.homeAddress.toLowerCase().includes(query))
+                );
+            });
+
+            const showToastMessage = (message, type = 'success') => {
+                state.toastMessage = message;
+                state.toastType = type;
+                state.showToast = true;
+                setTimeout(() => {
+                    state.showToast = false;
+                }, 3000);
+            };
+
+            const openAddCustomerModal = () => {
+                state.customerModalType = 'add';
+                state.formData = {
+                    name: '',
+                    phone: '',
+                    password: '',
+                    cardId: '',
+                    homeAddress: '',
+                    companySchoolAddress: '',
+                    bankId: ''
+                };
+                state.originalFormData = { ...state.formData };
+                state.showCustomerModal = true;
+            };
+
+            const openEditCustomerModal = (customer) => {
+                state.customerModalType = 'edit';
+                state.formData = { ...customer, password: '' };
+                state.originalFormData = { ...state.formData };
+                state.showCustomerModal = true;
+            };
+
+            const hasFormChanges = () => {
+                if (state.customerModalType === 'add') {
+                    return Object.values(state.formData).some(value => value !== '');
+                }
+
+                return JSON.stringify(state.formData) !== JSON.stringify(state.originalFormData);
+            };
+
+            const handleModalClose = () => {
+                if (hasFormChanges()) {
+                    state.showConfirmLeaveModal = true;
+                } else {
+                    state.showCustomerModal = false;
+                }
+            };
+
+            const confirmLeave = () => {
+                state.showCustomerModal = false;
+                state.showConfirmLeaveModal = false;
+            };
+
+            const saveCustomer = async () => {
+                if (!state.formData.name) {
+                    showToastMessage('姓名不能为空', 'error');
+                    return;
+                }
+                if (!state.formData.phone) {
+                    showToastMessage('手机号不能为空', 'error');
+                    return;
+                }
+                if (!/^1[3-9]\d{9}$/.test(state.formData.phone)) {
+                    showToastMessage('请输入正确的手机号', 'error');
+                    return;
+                }
+                if (state.customerModalType === 'add' && (!state.formData.password || state.formData.password.length < 6)) {
+                    showToastMessage('密码长度不能少于6位', 'error');
+                    return;
+                }
+                if (!state.formData.cardId) {
+                    showToastMessage('身份证号不能为空', 'error');
+                    return;
+                }
+
+                try {
+                    if (state.customerModalType === 'add') {
+                        const response = await axios.post('/register/customer', state.formData);
+
+                        if (response.data === '手机号已被注册') {
+                            showToastMessage(response.data, 'error');
+                            return;
+                        }
+                        if (response.data.startsWith('注册失败')) {
+                            showToastMessage(response.data, 'error');
+                            return;
+                        }
+
+                        showToastMessage('乘客添加成功');
+                    } else {
+                        await axios.put(`/admin/customers/${state.formData.userId}`, state.formData);
+                        showToastMessage('乘客信息更新成功');
+                    }
+
+                    state.showCustomerModal = false;
+                    loadCustomers();
+                } catch (error) {
+                    console.error('操作失败:', error);
+                    showToastMessage('网络错误，请重试', 'error');
+                }
+            };
+
+            const confirmDelete = (customerId, name) => {
+                if (customerId === undefined || customerId === null) {
+                    showToastMessage('获取客户ID失败', 'error');
+                    return;
+                }
+                state.deleteCustomerId = customerId;
+                state.deleteCustomerName = name || '该乘客';
+                state.showDeleteModal = true;
+            };
+
+            const confirmDeleteAction = async () => {
+                try {
+                    if (state.deleteCustomerId === null) {
+                        showToastMessage('客户ID不存在', 'error');
+                        state.showDeleteModal = false;
+                        return;
+                    }
+
+                    const response = await axios.delete('/admin/customers/delete', {
+                        data: {
+                            customerId: state.deleteCustomerId
+                        }
+                    });
+
+                    showToastMessage('乘客已删除');
+                    state.showDeleteModal = false;
+                    loadCustomers();
+                } catch (error) {
+                    console.error('删除失败:', error);
+                    const errorMsg = error.response?.data || '删除失败，请重试';
+                    showToastMessage(errorMsg, 'error');
+                }
+            };
+
+            const logout = () => {
+                if (confirm('确定要退出登录吗？')) {
+                    window.location.href = 'admin-login.html';
+                }
+            };
+
+            return {
+                ...toRefs(state),
+                filteredCustomers,
+                navigateTo,
+                handleSearch,
+                handlePageChange,
+                showToastMessage,
+                openAddCustomerModal,
+                openEditCustomerModal,
+                saveCustomer,
+                handleModalClose,
+                confirmLeave,
+                confirmDelete,
+                confirmDeleteAction,
+                logout
+            };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>
